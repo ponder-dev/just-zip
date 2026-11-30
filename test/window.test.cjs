@@ -31,6 +31,16 @@ const fs = require('node:fs');
 // tool's test, and two runs at once never share a profile.
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), path.basename(path.resolve(__dirname, '..')) + '-window-test-'));
 app.setPath('userData', profile);
+// Clean-up that never throws: on Windows the app can still hold a file it just wrote or read, and a
+// throw here would stop the test with nothing to say why. What is left goes with the system's temp.
+function removeQuietly(dir) {
+  try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (err) {
+    // Said, not failed: it may mean the app still holds a file open, which is worth knowing.
+    let left = [];
+    try { left = fs.readdirSync(dir, { recursive: true }).slice(0, 5); } catch { /* gone after all */ }
+    console.log('note: could not remove a test folder (' + err.code + '), left: ' + JSON.stringify(left));
+  }
+}
 process.on('exit', () => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* left for the system's temp clean-up */ } });
 
 // The real handlers and the real window options, so this checks the window
@@ -181,7 +191,7 @@ async function checkMediaScheme() {
   } catch (err) {
     problems.push('media scheme: ' + err.message);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeQuietly(dir);
   }
 }
 
@@ -367,7 +377,7 @@ async function checkTheWindow(win) {
     problems.push('driving the window: ' + (err && err.stack || err));
   } finally {
     try { cdp.detach(); } catch (e) { /* already detached */ }
-    fs.rmSync(base, { recursive: true, force: true });
+    removeQuietly(base);
   }
 }
 
@@ -561,7 +571,7 @@ async function checkDoneScreens(win) {
     problems.push('done screens: ' + (err && err.stack || err));
   } finally {
     try { cdp.detach(); } catch (e) { /* already detached */ }
-    fs.rmSync(base, { recursive: true, force: true });
+    removeQuietly(base);
   }
 }
 
@@ -645,7 +655,7 @@ async function checkLanguageSwitch(win) {
   } catch (err) {
     problems.push('language switch: ' + (err && err.stack || err));
   } finally {
-    fs.rmSync(base, { recursive: true, force: true });
+    removeQuietly(base);
   }
 }
 
