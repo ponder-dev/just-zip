@@ -1,0 +1,822 @@
+'use strict';
+process.env.KIT_NO_EXTERNAL = '1';   // never the person's real browser: the kit's guard records every external open instead
+
+/*
+ * BRIDGE, below, is the only per-tool part of this file. Everything else is
+ * the shared conformance test and stays identical across the family, so a fix
+ * found in one tool is a fix in all of them.
+ *
+ * Boots the real window offscreen and checks it renders.
+ *
+ *   env -u ELECTRON_RUN_AS_NODE electron test/window.test.cjs [screenshot.png]
+ *
+ * This layer exists for what nothing else catches, and every check below is
+ * here because something got through without it: a policy that blocked its own
+ * stylesheet, a preload that died silently because a sandboxed preload cannot
+ * require a local file, a footer that quietly lost its credit, a window
+ * background that drifted away from --bg and flashed the wrong color. It also
+ * exercises the media scheme, because a protocol handler that will stream any
+ * absolute path is a file read primitive dressed up as a convenience, and the
+ * only proof it is not one is watching it refuse.
+ */
+
+const { app, BrowserWindow, session } = require('electron');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+
+// Its own Electron profile for every run, removed on exit: a test that hangs
+// cannot leave its language (localStorage) or anything else set for the next
+// tool's test, and two runs at once never share a profile.
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), path.basename(path.resolve(__dirname, '..')) + '-window-test-'));
+app.setPath('userData', profile);
+process.on('exit', () => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* left for the system's temp clean-up */ } });
+
+// The real handlers and the real window options, so this checks the window
+// main actually builds rather than one written here to make the test pass.
+// Set before main is required, so main registers its handlers but leaves the
+// window to this test.
+process.env.JUST_TEST_NO_WINDOW = '1';
+const main = require('../src/main.cjs');
+if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in src/kit/window.cjs)');
+const { dress } = require('../src/kit/window.cjs');
+main.registerHandlers();
+
+const ROOT = path.join(__dirname, '..');
+const RENDERER = path.join(ROOT, 'src', 'renderer');
+// The screenshot path is the first plain argument after this script. Not
+// argv[2]: on a Linux runner a switch such as --no-sandbox goes before the
+// script, which would make argv[2] this file and the screenshot land on it.
+const self = process.argv.findIndex((a) => a.endsWith('window.test.cjs'));
+// No screenshot when this script's name is not on argv (a packaged app running
+// the test as its main): argv[0] is then the app itself, and a picture written
+// there would overwrite it (found on Windows and Linux, 11-24).
+const shot = self >= 0 ? process.argv.slice(self + 1).find((a) => !a.startsWith('-')) : undefined;
+const problems = [];
+
+/* === THE ONE PER-TOOL PART ===============================================
+ * Every key the renderer is allowed to expect, and nothing else is promised.
+ * The first five are the standard set and are in every tool. Just Zip's own
+ * follow.
+ *
+ * This is checked in both directions on purpose. A key here and not on the
+ * bridge is a renderer calling something that does not exist. A key on the
+ * bridge and not here is surface nobody decided to expose.
+ * ====================================================================== */
+const BRIDGE = [
+  'openSite', 'skillText', 'openHowItWorks', 'openLicences', 'revealFile', 'admitDropped', 'fileUrl',
+  'pickFiles', 'pickArchive', 'pickFolder', 'lookAt', 'makeArchive', 'extractArchive',
+  'cancel', 'onProgress',
+  // The window's language (the kit's, kit/lang.cjs): main follows it, and a
+  // wrong translation opens the tool's own issue page.
+  'language', 'translationMistake', 'openSibling', 'reloadWindow',
+];
+// Not functions: the version (for the start screen) and whether this platform
+// needs a Choose a folder button of its own.
+const BRIDGE_VALUES = ['version', 'folderButton'];
+
+app.disableHardwareAcceleration();
+app.on('window-all-closed', () => {});
+
+/* --- checks that do not need a window ---------------------------------- */
+
+function checkWindowOptions() {
+  const opts = main.WINDOW_OPTIONS;
+  const web = opts.webPreferences || {};
+  // The page background is #12131a, and a window that does not match it
+  // flashes the old color on launch and shows it around the content while
+  // the window is being resized.
+  if (String(opts.backgroundColor).toLowerCase() !== '#12131a') {
+    problems.push(`window backgroundColor is ${opts.backgroundColor}, should be #12131a`);
+  }
+  if (web.contextIsolation !== true) problems.push('contextIsolation must be on');
+  if (web.nodeIntegration) problems.push('nodeIntegration must be off');
+  // The reason the media scheme exists at all. Turning this off to let a
+  // local page read local files is not a shortcut, it is removing the wall.
+  if (web.webSecurity === false) problems.push('webSecurity is disabled, which the media scheme exists to avoid');
+  if (!web.preload) problems.push('no preload, so the page would have no bridge at all');
+}
+
+// The two halves of the same color, in two files, which is exactly how they
+// came apart last time. Compared rather than assumed.
+function checkBackgroundMatchesPalette() {
+  // The palette is the kit's (kit/kit.css), not the tool's own stylesheet.
+  const file = path.join(RENDERER, 'kit', 'kit.css');
+  if (!fs.existsSync(file)) return problems.push('src/renderer/kit/kit.css is missing');
+  const declared = (/--bg:\s*(#[0-9a-f]{3,8})/i.exec(fs.readFileSync(file, 'utf8')) || [])[1];
+  if (!declared) return problems.push('kit.css does not declare --bg, so the house palette is not there');
+  if (declared.toLowerCase() !== String(main.WINDOW_OPTIONS.backgroundColor).toLowerCase()) {
+    problems.push(`--bg is ${declared} but the window opens ${main.WINDOW_OPTIONS.backgroundColor}, `
+      + 'so the wrong color is painted before the page renders');
+  }
+}
+
+function checkPolicy() {
+  const file = path.join(RENDERER, 'index.html');
+  if (!fs.existsSync(file)) return problems.push('src/renderer/index.html is missing');
+  const html = fs.readFileSync(file, 'utf8');
+
+  const meta = /<meta[^>]+http-equiv=["']Content-Security-Policy["'][^>]*>/i.exec(html);
+  if (!meta) return problems.push('index.html has no Content-Security-Policy');
+  // Matched on the quote it opened with, because a policy is full of the
+  // other kind: "default-src 'none'" would otherwise be read as "default-src".
+  const policy = (/content=(["'])([\s\S]*?)\1/i.exec(meta[0]) || [])[2] || '';
+
+  if (/script-src[^;]*unsafe-(inline|eval)/i.test(policy)) {
+    problems.push('the policy allows inline or eval scripts, which defeats it');
+  }
+  // No unsafe-inline for styles either. Every visual state has to be a class
+  // or a custom property, which is what keeps style attributes out.
+  if (/style-src[^;]*unsafe-inline/i.test(policy)) {
+    problems.push("the policy allows unsafe-inline styles, so a style attribute would work and the rule would rot");
+  }
+  // If the page shows local files through the scheme, the policy has to say
+  // so or they silently never load.
+  const media = /media-src([^;]*)/i.exec(policy) || /default-src([^;]*)/i.exec(policy);
+  if (!media || !media[1].includes(`${main.MEDIA_SCHEME}:`)) {
+    problems.push(`the policy does not allow ${main.MEDIA_SCHEME}:, so local files will not play. `
+      + `Add "media-src 'self' ${main.MEDIA_SCHEME}:;" to the meta in index.html`);
+  }
+
+  if (!fs.existsSync(path.join(RENDERER, 'licenses.html'))) {
+    problems.push('licenses.html is missing, so the licences window would open on nothing');
+  }
+}
+
+/* --- the media scheme --------------------------------------------------- */
+
+async function checkMediaScheme() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'window-test-'));
+  const picked = path.join(dir, 'picked.txt');
+  fs.writeFileSync(picked, Buffer.from('0123456789'));
+  const stranger = path.join(dir, 'not-picked.txt');
+  fs.writeFileSync(stranger, Buffer.from('secret'));
+
+  try {
+    // Only what was chosen is servable, and this is the one place that grants
+    // it. Nothing else in the app may add to that set. (The window shows no
+    // media: names and sizes only. The scheme is kept registered and refusing,
+    // and these checks are the proof it refuses.)
+    main.allowMedia([picked]);
+
+    const served = await session.defaultSession.fetch(main.mediaUrl(picked));
+    if (served.status !== 200) problems.push(`a picked file was not served, got ${served.status}`);
+    else if ((await served.text()) !== '0123456789') problems.push('the picked file came back wrong');
+
+    // The refusals matter more than the successes. A path that was never
+    // chosen, a file outside the working directory entirely, and the same
+    // forbidden file reached through a traversal that normalises back to it.
+    const forbidden = [
+      stranger,
+      '/etc/hosts',
+      path.join(dir, '..', path.basename(dir), 'not-picked.txt'),
+    ];
+    for (const file of forbidden) {
+      const refused = await session.defaultSession.fetch(main.mediaUrl(file));
+      if (refused.status !== 403 && refused.status !== 404) {
+        problems.push(`the media scheme served ${file} with ${refused.status}, which makes it a file read primitive`);
+      }
+    }
+  } catch (err) {
+    problems.push('media scheme: ' + err.message);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/* --- the interface, driven the way a person drives it ------------------- */
+
+/*
+ * What a person does: a window with nothing in it, a folder dropped on it, the
+ * archive made, the archive dropped and unpacked, a stop part way through.
+ * Drops go through Chromium's own drop path (the same one a drag from Finder,
+ * Explorer or a Linux file manager takes), so the paths come from the bridge
+ * as they would for a person.
+ */
+async function checkTheWindow(win) {
+  const engine = require('../src/engine.cjs');
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justzip-window-')));
+  const cdp = win.webContents.debugger;
+  cdp.attach('1.3');
+  const drop = async (paths) => {
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: paths, dragOperationsMask: 1 } });
+    }
+  };
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const until = (test) => js(`(async () => { for (let i = 0; i < 300; i++) { if (${test}) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })()`);
+  const seen = `const seen = (n) => !!n && !n.hidden && getComputedStyle(n).display !== 'none' && n.getClientRects().length > 0;`;
+  const q = (sel) => `document.querySelector(${JSON.stringify(sel)})`;
+  const text = (sel) => js(`(${q(sel)} || {}).textContent`);
+  const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map((f) => f.split(path.sep).join('/')).sort() : []);
+
+  try {
+    // Before anything is in: the start screen and nothing else.
+    // A pre-release build says so beside its coming version (decided 2026-11-20).
+    const pkgVersion = require('../package.json').version;
+    const versionLabel = /-/.test(pkgVersion) ? `${pkgVersion.split('-')[0]} (pre-release)` : pkgVersion;
+    const first = await js(`(() => { ${seen} return {
+      name: ${q('#start h1')}.firstChild.textContent,
+      version: ${q('#start .k-version')}.textContent,
+      say: ${q('#start .k-zone-say')}.textContent,
+      choose: ${q('#choose-files')}.textContent,
+      archive: ${q('#choose-archive')}.textContent,
+      folder: ${q('#choose-folder')} ? ${q('#choose-folder')}.textContent : null,
+      zone: seen(${q('#start .k-zone')}),
+      make: seen(document.getElementById('make-panel')),
+      open: seen(document.getElementById('open-panel')),
+      run: seen(document.getElementById('run')) && document.getElementById('run').dataset.state !== 'idle',
+      row: seen(${q('#start .k-file')}),
+    }; })()`);
+    if (first.name !== 'Just Zip' || first.version !== versionLabel) problems.push(`the start screen's name and version are wrong: ${first.name} / ${first.version}`);
+    if (!first.zone || first.make || first.open || first.run || first.row) problems.push('before anything is in, only the start screen should show: ' + JSON.stringify(first));
+    if (first.say !== 'Drop files, a folder or an archive here') problems.push('the drop line is wrong: ' + first.say);
+    if (first.choose !== 'Choose files' || first.archive !== 'Open an archive') problems.push(`the start buttons are wrong: ${first.choose} / ${first.archive}`);
+    // Windows and Linux cannot pick files and folders in one window, so there
+    // the start screen has Choose a folder; a Mac's picker takes either.
+    if (process.platform === 'darwin' ? first.folder !== null : first.folder !== 'Choose a folder') problems.push(`Choose a folder on ${process.platform}: ${first.folder}`);
+
+    // A file held over the window shows the drag veil, and says what it takes.
+    await cdp.sendCommand('Input.dispatchDragEvent', { type: 'dragEnter', x: 360, y: 300, data: { items: [], files: [base], dragOperationsMask: 1 } });
+    const veil = await js(`(() => { ${seen} return { shown: seen(${q('.k-veil')}), text: (${q('.k-veil')} || {}).textContent }; })()`);
+    await cdp.sendCommand('Input.dispatchDragEvent', { type: 'dragCancel', x: 0, y: 0, data: { items: [], files: [base], dragOperationsMask: 1 } });
+    if (!veil.shown || veil.text !== 'Drop files, a folder or an archive') problems.push('the drag veil should show, and say a folder can be dropped: ' + JSON.stringify(veil));
+
+    // A real folder dropped on the window: it comes in whole, with its name
+    // and what is in it on the file row, and the make panel.
+    const folder = path.join(base, 'Dropped folder');
+    fs.mkdirSync(path.join(folder, 'nested'), { recursive: true });
+    fs.writeFileSync(path.join(folder, 'a.txt'), 'a'.repeat(5000));
+    fs.writeFileSync(path.join(folder, 'nested', 'b.txt'), 'b');
+    fs.writeFileSync(path.join(folder, '.DS_Store'), 'junk');
+    await drop([folder]);
+    await until(`document.getElementById('start').classList.contains('landed')`);
+    const landed = await js(`(() => { ${seen} return {
+      name: ${q('#start .k-file-name')}.textContent,
+      facts: ${q('#start .k-file-facts')}.textContent,
+      make: seen(document.getElementById('make-panel')),
+      open: seen(document.getElementById('open-panel')),
+      zone: seen(${q('#start .k-zone')}),
+      note: document.getElementById('make-note').textContent,
+      junk: document.getElementById('make-notes').textContent,
+      go: seen(document.getElementById('make-go')) && !document.getElementById('make-go').disabled,
+    }; })()`);
+    if (landed.name !== 'Dropped folder' || !/^2 files, \d(\.\d)? KB$/.test(landed.facts)) problems.push(`a folder dropped on the window did not come in: ${landed.name} / ${landed.facts}`);
+    if (!landed.make || landed.open || landed.zone || !landed.go) problems.push('with a folder in, the make panel and its button should show and the drop zone give way: ' + JSON.stringify(landed));
+    if (landed.note !== 'It will be written beside them as Dropped folder.zip.') problems.push('the estimate line is wrong: ' + landed.note);
+    if (!/^1 file left out as junk: Dropped folder\/\.DS_Store\.$/.test(landed.junk)) problems.push('the junk line is wrong: ' + landed.junk);
+
+    // A short window (an 800x600 screen leaves about 520 for the page): with a
+    // folder in, the main button stays in view (decided 2026-11-20).
+    {
+      const was = win.getContentSize();
+      const least = win.getMinimumSize();
+      win.setMinimumSize(320, 320);
+      win.setContentSize(720, 520);
+      await new Promise((r) => setTimeout(r, 300));
+      const small = await js(`(() => {
+        const app = document.getElementById('app');
+        const b = document.getElementById('make-go').getBoundingClientRect();
+        const box = app.getBoundingClientRect();
+        return { bottom: Math.round(b.bottom), top: Math.round(b.top), view: Math.round(Math.min(innerHeight, box.bottom)) };
+      })()`);
+      win.setMinimumSize(...least);
+      win.setContentSize(...was);
+      await new Promise((r) => setTimeout(r, 300));
+      if (small.bottom > small.view || small.top < 0) problems.push('in a short window Make the archive is out of view: ' + JSON.stringify(small));
+    }
+
+    // The archive, made: beside the folder, the folder untouched, the junk out.
+    await js(`document.getElementById('make-go').click()`);
+    const madeOk = await until(`document.getElementById('run').dataset.state === 'done'`);
+    const made = await js(`(() => ({
+      title: ${q('#run .k-run-done-title')}.textContent,
+      where: ${q('#run .k-run-done-where')}.textContent,
+      reveal: document.getElementById('reveal').textContent,
+    }))()`);
+    if (!madeOk) problems.push('the archive was not made: ' + await text('#run .k-error'));
+    if (made.title !== 'Archive made: Dropped folder.zip') problems.push('the made line is wrong: ' + made.title);
+    if (made.where !== `Written to ${path.join(base, 'Dropped folder.zip')}`) problems.push('where the archive went is wrong: ' + made.where);
+    if (made.reveal !== 'Show me the file') problems.push('the reveal button should say Show me the file: ' + made.reveal);
+    const entries = (await engine.readArchive(path.join(base, 'Dropped folder.zip'))).entries.map((e) => e.name).sort();
+    if (!entries.includes('Dropped folder/a.txt') || !entries.includes('Dropped folder/nested/b.txt') || entries.some((n) => /DS_Store/.test(n))) problems.push('the archive holds the wrong things: ' + entries.join(', '));
+    if (list(folder).join(',') !== '.DS_Store,a.txt,nested,nested/b.txt') problems.push('the folder itself was changed: ' + list(folder).join(', '));
+
+    // Start again goes back to the drop zone with nothing else showing.
+    await js(`document.getElementById('again').click()`);
+    const reset = await js(`(() => { ${seen} return seen(${q('#start .k-zone')}) && !seen(document.getElementById('make-panel')) && document.getElementById('run').dataset.state === 'idle'; })()`);
+    if (!reset) problems.push('Start again should go back to the drop zone with nothing else showing');
+
+    // The archive dropped back on the window opens: what is inside, then
+    // unpacked into a new folder beside it.
+    await drop([path.join(base, 'Dropped folder.zip')]);
+    await until(`document.getElementById('start').classList.contains('landed')`);
+    const opened = await js(`(() => { ${seen} return {
+      name: ${q('#start .k-file-name')}.textContent,
+      facts: ${q('#start .k-file-facts')}.textContent,
+      make: seen(document.getElementById('make-panel')),
+      open: seen(document.getElementById('open-panel')),
+      rows: [...document.querySelectorAll('#open-listing .k-row-name')].map((n) => n.textContent),
+    }; })()`);
+    if (opened.name !== 'Dropped folder.zip' || !/^2 files, .* once unpacked, from .*$/.test(opened.facts)) problems.push(`an archive dropped on the window did not open: ${opened.name} / ${opened.facts}`);
+    if (!opened.open || opened.make) problems.push('with an archive in, the open panel should show and the make panel not');
+    if (opened.rows.join(',') !== 'Dropped folder/,Dropped folder/nested/,Dropped folder/a.txt,Dropped folder/nested/b.txt') problems.push('the listing is wrong: ' + opened.rows.join(', '));
+    await js(`document.getElementById('open-go').click()`);
+    const openedOk = await until(`document.getElementById('run').dataset.state === 'done'`);
+    const out = await js(`(() => ({
+      title: ${q('#run .k-run-done-title')}.textContent,
+      reveal: document.getElementById('reveal').textContent,
+    }))()`);
+    if (!openedOk) problems.push('the archive was not unpacked: ' + await text('#run .k-error'));
+    if (!/^Unpacked: .+$/.test(out.title) || out.reveal !== 'Show me the folder') problems.push('the unpacked card is wrong: ' + JSON.stringify(out));
+    const unpacked = list(base).filter((f) => f !== 'Dropped folder' && !f.startsWith('Dropped folder/') && f !== 'Dropped folder.zip');
+    if (!unpacked.some((f) => /\/a\.txt$/.test(f))) problems.push('nothing was unpacked beside the archive: ' + list(base).join(', '));
+
+    // Something named like an archive that is not one: the reason goes under
+    // the drop zone, and nothing else comes in.
+    await js(`document.getElementById('again').click()`);
+    fs.writeFileSync(path.join(base, 'broken.zip'), 'this is not a zip file');
+    await drop([path.join(base, 'broken.zip')]);
+    await until(`document.querySelector('#start .k-error').textContent !== ''`);
+    const broken = await js(`(() => { ${seen} return { error: ${q('#start .k-error')}.textContent, zone: seen(${q('#start .k-zone')}), open: seen(document.getElementById('open-panel')), make: seen(document.getElementById('make-panel')) }; })()`);
+    if (!/^broken\.zip cannot be opened: /.test(broken.error) || !broken.zone || broken.open || broken.make) problems.push('a broken archive should be said under the drop zone: ' + JSON.stringify(broken));
+
+    // Stop part way: a folder big enough to still be going when Cancel is
+    // pressed. The settings come back as they were and no half-written
+    // archive is left beside it.
+    const big = path.join(base, 'Big one');
+    fs.mkdirSync(big);
+    const noise = crypto.randomBytes(1 << 20);
+    const fd = fs.openSync(path.join(big, 'noise.bin'), 'w');
+    for (let i = 0; i < 160; i++) fs.writeSync(fd, noise);
+    fs.closeSync(fd);
+    await drop([big]);
+    await until(`document.getElementById('start').classList.contains('landed')`);
+    await js(`document.getElementById('make-go').click()`);
+    await until(`document.getElementById('run').dataset.state === 'working'`);
+    await new Promise((r) => setTimeout(r, 300));
+    const before = await js(`document.getElementById('run').dataset.state`);
+    await js(`document.getElementById('cancel').click()`);
+    const stoppedOk = await until(`document.getElementById('run').dataset.state === 'idle'`);
+    const after = await js(`(() => { ${seen} return { go: !document.getElementById('make-go').disabled, make: seen(document.getElementById('make-panel')), error: seen(${q('#run .k-run-failed')}) }; })()`);
+    if (before !== 'working') problems.push('the big folder had already finished before Cancel: ' + before);
+    if (!stoppedOk || !after.go || !after.make || after.error) problems.push('Cancel should put the settings back with no error: ' + JSON.stringify(after));
+    if (list(base).some((f) => /^Big one\.zip/.test(f))) problems.push('a stopped archive was left behind: ' + list(base).join(', '));
+  } catch (err) {
+    problems.push('driving the window: ' + (err && err.stack || err));
+  } finally {
+    try { cdp.detach(); } catch (e) { /* already detached */ }
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
+
+/* --- the done screens, the open screen's marks, and the messages ----------- */
+
+// A zip written by hand, for the files the tool itself will never write: an
+// entry flagged as password protected, an entry that climbs out of the folder.
+function miniZip(file, entries) {
+  const zlib = require('node:zlib');
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = Buffer.from(e.name);
+    const data = Buffer.from(e.data || '');
+    const flags = e.encrypted ? 1 : 0;
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(flags, 6);
+    local.writeUInt16LE(0, 8); local.writeUInt16LE(0, 10); local.writeUInt16LE(0x21, 12);
+    local.writeUInt32LE(zlib.crc32(data), 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    const entry = Buffer.concat([local, name, data]);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(flags, 8);
+    c.writeUInt16LE(0, 10); c.writeUInt16LE(0, 12); c.writeUInt16LE(0x21, 14);
+    c.writeUInt32LE(zlib.crc32(data), 16); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(data.length, 24);
+    c.writeUInt16LE(name.length, 28); c.writeUInt32LE(offset, 42);
+    central.push(Buffer.concat([c, name]));
+    parts.push(entry);
+    offset += entry.length;
+  }
+  const dir = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(offset, 16);
+  fs.writeFileSync(file, Buffer.concat([...parts, dir, end]));
+}
+
+async function checkDoneScreens(win) {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justzip-done-')));
+  const cdp = win.webContents.debugger;
+  cdp.attach('1.3');
+  const drop = async (paths) => {
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: paths, dragOperationsMask: 1 } });
+    }
+  };
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const until = (test, tries = 300) => js(`(async () => { for (let i = 0; i < ${tries}; i++) { if (${test}) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })()`);
+  const seen = `const seen = (n) => !!n && !n.hidden && getComputedStyle(n).display !== 'none' && n.getClientRects().length > 0;`;
+  const q = (sel) => `document.querySelector(${JSON.stringify(sel)})`;
+  const again = async () => { await js(`document.getElementById('again').click()`); await new Promise((r) => setTimeout(r, 100)); };
+  const landed = (name) => until(`document.getElementById('start').classList.contains('landed') && (${JSON.stringify(name)} === undefined || document.querySelector('#start .k-file-name').textContent === ${JSON.stringify(name)})`);
+  const done = () => until(`document.getElementById('run').dataset.state === 'done'`);
+  const card = () => js(`(() => { ${seen} return {
+    title: ${q('#run .k-run-done-title')}.textContent,
+    detail: ${q('#run .k-run-done-detail')}.textContent,
+    where: ${q('#run .k-run-done-where')}.textContent,
+    reveal: seen(document.getElementById('reveal')),
+    makeGo: seen(document.getElementById('make-go')) && !document.getElementById('make-go').disabled,
+    openGo: seen(document.getElementById('open-go')) && !document.getElementById('open-go').disabled,
+    makePanel: seen(document.getElementById('make-panel')),
+    openPanel: seen(document.getElementById('open-panel')),
+    notes: [...document.querySelectorAll('#done-notes li')].map((n) => n.textContent),
+  }; })()`);
+  const rough = /EACCES|EPERM|ENOENT|ENOTDIR|incorrect header|unexpected end of file|Z_DATA|Z_BUF|zlib|errno|\.part-/i;
+  try {
+    // 1. A zip whose every entry is password protected: the open screen marks
+    // them and says what Unpack will do; unpacking says nothing was unpacked,
+    // offers no folder, and leaves no empty one behind.
+    miniZip(path.join(base, 'locked.zip'), [{ name: 'a.txt', data: 'one', encrypted: true }, { name: 'b.txt', data: 'two', encrypted: true }]);
+    await again();
+    await drop([path.join(base, 'locked.zip')]);
+    await landed('locked.zip');
+    const marks = await js(`(() => ({
+      rows: [...document.querySelectorAll('#open-listing li')].map((n) => ({ refused: n.classList.contains('refused'), text: n.textContent })),
+      notes: [...document.querySelectorAll('#open-notes li')].map((n) => n.textContent).join(' | '),
+      cut: [...document.querySelectorAll('#open-listing .why')].some((n) => n.scrollWidth > n.clientWidth + 1),
+    }))()`);
+    if (marks.rows.length !== 2 || marks.rows.some((r) => !r.refused || !/password/i.test(r.text))) problems.push('the open screen should mark each password protected entry: ' + JSON.stringify(marks.rows));
+    if (!/a\.txt/.test(marks.notes) || !/will be left out/.test(marks.notes)) problems.push('before Unpack the open screen should say which entries will be left out: ' + marks.notes);
+    if (marks.cut) problems.push('the reason an entry is refused is cut off');
+    await js(`document.getElementById('open-go').click()`);
+    await done();
+    const locked = await card();
+    if (!/^Nothing was unpacked/.test(locked.title)) problems.push('an unpack that wrote nothing should say so in its title: ' + locked.title);
+    if (locked.reveal || locked.where) problems.push('an unpack that wrote nothing should offer no folder: ' + JSON.stringify(locked));
+    if (locked.makeGo || locked.openGo || locked.makePanel || locked.openPanel) problems.push('after a result the Make and Unpack buttons must not stay live: ' + JSON.stringify(locked));
+    if (!locked.notes.some((n) => /a\.txt/.test(n))) problems.push('the left out entries are not named: ' + locked.notes.join(' | '));
+    if (fs.existsSync(path.join(base, 'locked'))) problems.push('an unpack that wrote nothing left an empty folder behind');
+    await again();
+
+    // 2. An entry that climbs out of the folder: refused, said in full beside
+    // the entry, and the title says it was partly done.
+    miniZip(path.join(base, 'slip.zip'), [{ name: 'good.txt', data: 'fine' }, { name: '../escape.txt', data: 'bad' }]);
+    await drop([path.join(base, 'slip.zip')]);
+    await landed('slip.zip');
+    const slip = await js(`(() => ({ why: [...document.querySelectorAll('#open-listing .why')].map((n) => n.textContent), cut: [...document.querySelectorAll('#open-listing .why')].some((n) => n.scrollWidth > n.clientWidth + 1) }))()`);
+    if (slip.why.length !== 1 || !/folder/.test(slip.why[0]) || slip.cut) problems.push('the refusal reason for ../escape.txt should be there in full: ' + JSON.stringify(slip));
+    await js(`document.getElementById('open-go').click()`);
+    await done();
+    const slipped = await card();
+    if (!/^Unpacked, but 1 thing was left out/.test(slipped.title)) problems.push('a partly unpacked archive should say so in its title: ' + slipped.title);
+    if (!slipped.reveal || !/Unpacked into/.test(slipped.where)) problems.push('a partly unpacked archive still has a folder to show: ' + JSON.stringify(slipped));
+    if (fs.existsSync(path.join(base, '..', 'escape.txt'))) problems.push('escape.txt was written outside the folder');
+    await again();
+
+    // 3. Making: what will be left out is said before Make; after it, the
+    // title says it was partly done, how many files went in, and Make is off.
+    if (process.platform !== 'win32' && process.getuid && process.getuid() !== 0) {
+      const mixed = path.join(base, 'mixed');
+      fs.mkdirSync(mixed);
+      fs.writeFileSync(path.join(mixed, 'fine.txt'), 'x'.repeat(2000));
+      fs.writeFileSync(path.join(mixed, 'secret.txt'), 'y');
+      fs.chmodSync(path.join(mixed, 'secret.txt'), 0);
+      await drop([mixed]);
+      await landed('mixed');
+      const before = await js(`document.getElementById('make-notes').textContent`);
+      if (!/will be left out/.test(before) || !/secret\.txt/.test(before)) problems.push('a file that cannot be read should be said before Make: ' + before);
+      await js(`document.getElementById('make-go').click()`);
+      await done();
+      const made = await card();
+      if (!/^Archive made, but 1 thing was left out: mixed\.zip$/.test(made.title)) problems.push('a partly made archive should say so in its title: ' + made.title);
+      if (!/^1 file went in/.test(made.detail)) problems.push('the make done screen should say how many files went in: ' + made.detail);
+      if (made.makeGo || made.makePanel) problems.push('Make must not be live after the archive is made: ' + JSON.stringify(made));
+      if (rough.test(made.notes.join(' '))) problems.push('raw system text in the left out notes: ' + made.notes.join(' | '));
+      fs.chmodSync(path.join(mixed, 'secret.txt'), 0o600);
+      await again();
+      // Everything unreadable: said before, and Make is not offered.
+      fs.chmodSync(path.join(mixed, 'fine.txt'), 0);
+      fs.chmodSync(path.join(mixed, 'secret.txt'), 0);
+      await drop([path.join(mixed, 'fine.txt'), path.join(mixed, 'secret.txt')]);
+      await landed('2 things');
+      const none = await js(`(() => ({ text: document.getElementById('make-notes').textContent, go: !document.getElementById('make-go').disabled }))()`);
+      if (none.go || !/Nothing here can be put/.test(none.text)) problems.push('with nothing readable Make should be off and say why: ' + JSON.stringify(none));
+      fs.chmodSync(path.join(mixed, 'fine.txt'), 0o600);
+      fs.chmodSync(path.join(mixed, 'secret.txt'), 0o600);
+      await again();
+    }
+
+    // 4. Not archives, in plain words.
+    const zlib = require('node:zlib');
+    fs.writeFileSync(path.join(base, 'fake.tar.gz'), 'this is a web page, not an archive');
+    const whole = zlib.gzipSync(crypto.randomBytes(40000));
+    fs.writeFileSync(path.join(base, 'cut.tar.gz'), whole.subarray(0, 20000));
+    fs.writeFileSync(path.join(base, 'empty.zip'), '');
+    for (const name of ['fake.tar.gz', 'cut.tar.gz', 'empty.zip']) {
+      await drop([path.join(base, name)]);
+      await until(`document.querySelector('#start .k-error').textContent !== ''`);
+      const said = await js(`document.querySelector('#start .k-error').textContent`);
+      if (rough.test(said) || !said.startsWith(name + ' cannot be opened: ')) problems.push(`${name} should be refused in plain words: ${said}`);
+      await again();
+    }
+
+    // 5. Two drops in quick succession: the later one is what shows, even
+    // when the earlier one is the slower answer.
+    const lots = path.join(base, 'lots');
+    fs.mkdirSync(lots);
+    for (let i = 0; i < 1500; i++) {
+      const sub = path.join(lots, 'd' + (i % 50));
+      fs.mkdirSync(sub, { recursive: true });
+      fs.writeFileSync(path.join(sub, 'f' + i + '.txt'), 'x');
+    }
+    fs.writeFileSync(path.join(base, 'quick.txt'), 'quick');
+    await drop([lots]);
+    await drop([path.join(base, 'quick.txt')]);
+    await new Promise((r) => setTimeout(r, 2500));
+    const last = await js(`document.querySelector('#start .k-file-name') && document.querySelector('#start .k-file-name').textContent`);
+    if (last !== 'quick.txt') problems.push('the later drop should be what shows, not the slower earlier one: ' + last);
+    await again();
+
+    // 6. Stop says it stopped.
+    const big = path.join(base, 'Big one');
+    fs.mkdirSync(big);
+    const noise = crypto.randomBytes(1 << 20);
+    const fd = fs.openSync(path.join(big, 'noise.bin'), 'w');
+    for (let i = 0; i < 160; i++) fs.writeSync(fd, noise);
+    fs.closeSync(fd);
+    await drop([big]);
+    await landed('Big one');
+    await js(`document.getElementById('make-go').click()`);
+    await until(`document.getElementById('run').dataset.state === 'working'`);
+    await new Promise((r) => setTimeout(r, 300));
+    await js(`document.getElementById('cancel').click()`);
+    await until(`document.getElementById('run').dataset.state === 'idle'`);
+    const stopped = await js(`document.getElementById('stopped-note').textContent`);
+    if (!/^Stopped\. Nothing half made was left behind\.$/.test(stopped)) problems.push('Stop should say it stopped and left nothing half made: ' + JSON.stringify(stopped));
+    await again();
+    if (await js(`document.getElementById('stopped-note').textContent`) !== '') problems.push('the stop note should go when the person starts again');
+  } catch (err) {
+    problems.push('done screens: ' + (err && err.stack || err));
+  } finally {
+    try { cdp.detach(); } catch (e) { /* already detached */ }
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
+
+/* --- the language, picked through the footer ----------------------------- */
+
+/*
+ * The footer's menu reloads the page in the language picked. Main refuses
+ * every navigation the page starts, so a reload the page asks for itself is
+ * refused too and the window stays in English; the kit has main reload the
+ * window instead. A person who has just finished something and switches
+ * language also must not lose where it went.
+ */
+async function checkLanguageSwitch(win) {
+  const js = (code) => win.webContents.executeJavaScript(code);
+  // One look per call, from outside the page: a loop inside the page is lost with it when main reloads the window.
+  const until = async (test) => {
+    for (let i = 0; i < 100; i++) {
+      try { if (await js(`(() => { try { return !!(${test}); } catch (e) { return false; } })()`)) return true; } catch (e) { /* page between loads */ }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  };
+  const pick = async (code) => {
+    await js(`document.getElementById('language').click()`);
+    await js(`document.querySelector('.k-menu [data-value="${code}"]').click()`);
+  };
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justzip-lang-')));
+  try {
+    const es = require('../src/renderer/strings.js').es   // every sentence the window says, the kit's shared ones too;
+    const spanish = es['Choose files'];
+    await js(`document.getElementById('again').click()`);
+    await js(`window.localStorage.clear()`);
+    await pick('es');
+    const changed = await until(`document.getElementById('choose-files').textContent === ${JSON.stringify(spanish)}`);
+    if (!changed) return problems.push('picking Español in the footer did not change the window: it still says ' + JSON.stringify(await js(`document.getElementById('choose-files').textContent`)));
+    const lang = await js(`document.documentElement.lang`);
+    if (lang !== 'es') problems.push('the page language after the switch is ' + lang);
+
+    // Done, then switch: where the archive went is still on the screen.
+    fs.writeFileSync(path.join(base, 'note.txt'), 'hello');
+    main.allowMedia([path.join(base, 'note.txt')]);
+    const cdp = win.webContents.debugger;
+    cdp.attach('1.3');
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: [path.join(base, 'note.txt')], dragOperationsMask: 1 } });
+    }
+    cdp.detach();
+    await until(`document.getElementById('start').classList.contains('landed')`);
+    await js(`document.getElementById('make-go').click()`);
+    if (!await until(`document.getElementById('run').dataset.state === 'done'`)) return problems.push('the language check could not make an archive to switch language on');
+    const where = await js(`document.querySelector('#run .k-run-done-where').textContent`);
+    await pick('de');
+    await until(`document.documentElement.lang === 'de'`);
+    await until(`!!document.querySelector('#run .k-run-done-where')`);
+    const kept = await js(`(() => ({ state: document.getElementById('run').dataset.state, where: (document.querySelector('#run .k-run-done-where') || {}).textContent, reveal: document.getElementById('reveal').textContent }))()`);
+    if (kept.state !== 'done' || !kept.where || !kept.where.includes(path.join(base, 'note.zip'))) {
+      problems.push('switching language on the done screen dropped where the archive went: ' + JSON.stringify(kept) + ' (was ' + where + ')');
+    }
+    // Sizes are written the way the window's language writes numbers.
+    await js(`document.getElementById('again').click()`);
+    fs.writeFileSync(path.join(base, 'sized.txt'), 'z'.repeat(1500));
+    const cdp2 = win.webContents.debugger;
+    cdp2.attach('1.3');
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp2.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: [path.join(base, 'sized.txt')], dragOperationsMask: 1 } });
+    }
+    cdp2.detach();
+    await until(`document.querySelector('#start .k-file-name') && document.querySelector('#start .k-file-name').textContent === 'sized.txt'`);
+    const facts = await js(`document.querySelector('#start .k-file-facts').textContent`);
+    if (!/1,5 /.test(facts) || /1\.5/.test(facts)) problems.push('in German a size should read 1,5, not 1.5: ' + facts);
+    // Put it back, so nothing after this runs in German.
+    await js(`window.localStorage.clear()`);
+  } catch (err) {
+    problems.push('language switch: ' + (err && err.stack || err));
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
+
+/* --- the window --------------------------------------------------------- */
+
+app.whenReady().then(async () => {
+  main.serveMedia();
+
+  checkWindowOptions();
+  checkBackgroundMatchesPalette();
+  checkPolicy();
+  await checkMediaScheme();
+
+  const win = new BrowserWindow({
+    ...main.WINDOW_OPTIONS,
+    show: false,
+    webPreferences: { ...main.WINDOW_OPTIONS.webPreferences, offscreen: true },
+  });
+  // The kit's frame, as main gives every window (the kit check makes sure it does).
+  dress(win);
+
+  if (win.getBackgroundColor().toLowerCase() !== '#12131a') {
+    problems.push(`the window came up ${win.getBackgroundColor()}, not #12131a`);
+  }
+
+  // Electron 35 moved the details onto the event. Read either shape, so this
+  // keeps working across an upgrade rather than silently catching nothing.
+  win.webContents.on('console-message', (...received) => {
+    const first = received[0];
+    const detail = first && typeof first === 'object' && 'level' in first
+      ? first
+      : { level: received[1], message: received[2] };
+    const level = String(detail.level);
+    // A blocked resource is reported here and nowhere else, so a policy that
+    // refuses its own stylesheet looks like a page that simply came up wrong.
+    if (/Content Security Policy/i.test(String(detail.message))) {
+      problems.push('the policy blocked something the page needs: ' + detail.message);
+    } else if (level === 'error' || level === 'warning' || Number(level) >= 2) {
+      problems.push('console: ' + detail.message);
+    }
+  });
+  win.webContents.on('preload-error', (_e, file, err) => {
+    problems.push(`preload ${file}: ${err.message}`);
+  });
+  win.webContents.on('did-fail-load', (_e, code, why) => {
+    problems.push(`the page did not load: ${why} (${code})`);
+  });
+
+  await win.loadFile(path.join(RENDERER, 'index.html'));
+  await new Promise((r) => setTimeout(r, 1200));
+
+  const checks = await win.webContents.executeJavaScript(`(() => {
+    const bridge = window[${JSON.stringify('justzip')}] || {};
+    const site = document.getElementById('site');
+    const licences = document.getElementById('licences');
+    return {
+      bridgeIsThere: typeof window[${JSON.stringify('justzip')}] === 'object' && window[${JSON.stringify('justzip')}] !== null,
+      missing: ${JSON.stringify(BRIDGE)}.filter((k) => typeof bridge[k] !== 'function'),
+      extra: Object.keys(bridge).filter((k) => !${JSON.stringify(BRIDGE)}.includes(k) && !${JSON.stringify(BRIDGE_VALUES)}.includes(k)),
+      valuesOk: typeof bridge.version === 'string' && typeof bridge.folderButton === 'boolean',
+      version: bridge.version,
+      folderButton: bridge.folderButton,
+      mediaUrl: typeof bridge.fileUrl === 'function' ? bridge.fileUrl('/tmp/a b.txt') : null,
+      node: typeof window.require + '/' + typeof window.process,
+      bodyBackground: getComputedStyle(document.body).backgroundColor,
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+      radius: getComputedStyle(document.documentElement).getPropertyValue('--radius').trim(),
+      titlebar: (() => {
+        const t = document.querySelector('.titlebar');
+        const n = t && t.querySelector('.k-titlebar-name');
+        return t ? { h: t.offsetHeight, name: n ? n.textContent : null, title: document.title } : { h: null, name: null, title: document.title };
+      })(),
+      inlineStyles: document.querySelectorAll('[style]').length,
+      hasFooter: !!document.querySelector('footer'),
+      siteText: site ? site.innerText.replace(/\\s+/g, ' ').trim() : null,
+      licencesText: licences ? licences.innerText.replace(/\\s+/g, ' ').trim() : null,
+      licencesFirst: (() => {
+        // The licences lead the left place, which the language shares.
+        const kids = [...document.querySelectorAll('footer > *')].map((n) => n.id || n.className);
+        const left = document.querySelector('footer > .k-footer-start');
+        return kids.join(',') === 'k-footer-start,k-footer-promise,site' && !!left && !!left.firstElementChild && left.firstElementChild.id === 'licences';
+      })(),
+      // The language button is there only when there is a choice to make: with
+      // English alone it is absent.
+      offered: window.Kit.offered().map(([code]) => code),
+      languageButton: !!document.getElementById('language'),
+      // plan, a separate script here, says its sentences in the window's words.
+      planWords: window.justzipPlan.words().t === window.Kit.t && window.justzipPlan.words().tn === window.Kit.tn,
+      promise: (document.querySelector('footer .k-footer-promise') || {}).textContent,
+      inFooter: !!(site && site.closest('footer')) && !!(licences && licences.closest('footer')),
+      title: document.title,
+    };
+  })()`);
+
+  if (!checks.bridgeIsThere) problems.push('the preload did not expose window.justzip at all');
+  // The start screen's skill line, as every tool has it, and Copy skill's text is Zip's own SKILL.md.
+  const skillLine = await win.webContents.executeJavaScript(`(async () => {
+    const line = document.querySelector('#start .k-skill');
+    const text = await window.justzip.skillText();
+    return { shown: !!line && !!line.offsetParent, words: line ? line.textContent : '', own: /^---[\\s\\S]*name: justzip/m.test(text) };
+  })()`);
+  if (!skillLine.shown || !/Copy skill/.test(skillLine.words)) problems.push('the start screen has no Copy skill line: ' + JSON.stringify(skillLine));
+  if (!skillLine.own) problems.push('Copy skill does not give Just Zip\'s own SKILL.md');
+  // Press the real button under the app's real permission handler: a handler that refuses
+  // everything makes the clipboard write fail while the text above still reads fine. A hidden
+  // window is never focused and the clipboard refuses an unfocused page, so the test has
+  // Chromium treat the page as focused for the press.
+  win.webContents.debugger.attach();
+  await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+  const copied = await win.webContents.executeJavaScript(`(async () => {
+    const b = [...document.querySelectorAll('#start .k-skill button')].find((x) => /^Copy skill$/.test(x.textContent.trim()));
+    if (!b) return 'no Copy skill button';
+    b.click();
+    for (let n = 0; n < 20 && b.textContent.trim() === 'Copy skill'; n++) await new Promise((r) => setTimeout(r, 100));
+    return b.textContent.trim();
+  })()`, true);
+  await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: false });
+  win.webContents.debugger.detach();
+  if (copied !== 'Copied') problems.push('pressing Copy skill did not copy: the button said ' + JSON.stringify(copied));
+  if (checks.missing.length) problems.push('the bridge is missing: ' + checks.missing.join(', '));
+  if (checks.extra.length) problems.push('the bridge exposes more than it promised: ' + checks.extra.join(', '));
+  if (checks.node !== 'undefined/undefined') problems.push('node leaked into the page: ' + checks.node);
+  if (!/^justzip-media:\/\//.test(String(checks.mediaUrl))) {
+    problems.push('fileUrl does not return a media scheme URL: ' + checks.mediaUrl);
+  }
+  if (String(checks.mediaUrl).includes(' ')) problems.push('fileUrl left a space unencoded, so paths with spaces will not open');
+
+  // A stylesheet that did not apply is the usual sign of a policy blocking
+  // its own assets, so this reads a computed value rather than looking for
+  // the tag, which would be there either way.
+  if (checks.bodyBackground === 'rgba(0, 0, 0, 0)') {
+    problems.push('the stylesheet did not apply, check the Content Security Policy');
+  }
+  if (!checks.accent) problems.push('--accent is not set, so the house palette is not loaded');
+  if (!checks.radius) problems.push('--radius is not set, so the house palette is not loaded');
+  // The title strip: under the traffic lights on a Mac; on Windows and Linux
+  // the app's own dark title bar, the system buttons' height, with the
+  // window's name in it (the kit's frame, decided 2026-11-20).
+  if (checks.titlebar.h !== (process.platform === 'darwin' ? 28 : 32)) {
+    problems.push(`the title strip on ${process.platform} is ${checks.titlebar.h}px high`);
+  }
+  if (process.platform === 'darwin' ? checks.titlebar.name !== null : (!checks.titlebar.title || checks.titlebar.name !== checks.titlebar.title)) {
+    problems.push(`the title bar's name on ${process.platform}: ${JSON.stringify(checks.titlebar)}`);
+  }
+  if (checks.inlineStyles) {
+    problems.push(`${checks.inlineStyles} style attributes in the page, which the policy blocks. Put them in the stylesheet`);
+  }
+
+  if (!checks.hasFooter) problems.push('there is no footer, and the footer is not optional');
+  if (!checks.inFooter) problems.push('the two footer controls are not in the footer');
+  if (!/^Powered by PonderDev$/.test(String(checks.siteText))) {
+    problems.push('the PonderDev credit is wrong or missing: ' + checks.siteText);
+  }
+  if (!/^Licences and credits$/.test(String(checks.licencesText))) {
+    problems.push('the licences control is wrong or missing: ' + checks.licencesText);
+  }
+  // The kit's footer (decided 2026-11-20): the licences on the left, the
+  // promise in the middle and the credit on the right.
+  if (!checks.licencesFirst) problems.push('the footer is the licences, then the promise, then the credit: the order is wrong');
+  if (checks.promise !== 'Nothing is uploaded, and your originals are never touched.') problems.push('the footer promise is wrong: ' + checks.promise);
+  if (checks.languageButton !== (checks.offered.length > 1)) problems.push(`the language button should show only when more than one language is offered: ${checks.offered.join(', ')} / ${checks.languageButton}`);
+  if (checks.offered.length === 1 && checks.languageButton) problems.push('with English alone there is no language to choose, so no language button');
+  if (!checks.planWords) problems.push('plan does not say its sentences in the window\'s words (plan.useWords(Kit) in app.js)');
+  // The main side answers the language it is told (kit/lang.cjs through the bridge).
+  const told = await win.webContents.executeJavaScript(`window.justzip.language('en')`);
+  if (told !== 'en') problems.push('main did not take the window\'s language: ' + told);
+  if (!checks.valuesOk) problems.push(`the bridge's version and folderButton should be a string and a boolean: ${checks.version} / ${checks.folderButton}`);
+  if (checks.folderButton !== (process.platform !== 'darwin')) problems.push('folderButton should be true everywhere but a Mac: ' + checks.folderButton);
+
+  await checkTheWindow(win);
+  await checkDoneScreens(win);
+  await checkLanguageSwitch(win);
+
+  if (shot) fs.writeFileSync(shot, (await win.webContents.capturePage()).toPNG());
+
+  console.log(problems.length
+    ? 'PROBLEMS:\n  ' + problems.join('\n  ')
+    : 'window ok: ' + JSON.stringify(checks));
+  app.exit(problems.length ? 1 : 0);
+});
+
+setTimeout(() => { console.error('timed out'); app.exit(2); }, 120000);

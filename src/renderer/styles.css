@@ -1,0 +1,15 @@
+/* Just Zip's own styles. Everything else, from the page to the run part, is
+   the kit's (kit/kit.css); what is here is only what Just Zip alone has, and
+   uses the kit's tokens. */
+
+/* The listing inside an archive can be long: it scrolls inside its box rather
+   than pushing the button off the window. */
+#open-listing { max-height: 240px; overflow-y: auto; }
+
+/* An entry that will not be written because it points outside the folder. */
+#open-listing .refused, #open-listing .refused > span { color: var(--bad); }
+
+/* The reason an entry is not written, on a line of its own under its name so
+   a long one wraps instead of being cut off. */
+#open-listing li { flex-wrap: wrap; }
+#open-listing .why { flex-basis: 100%; font-size: var(--size-sm); padding-left: 26px; overflow-wrap: anywhere; }

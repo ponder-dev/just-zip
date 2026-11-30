@@ -1,0 +1,21 @@
+DECIDED: slate. The pull ships dark.
+
+What colour the pull is. Both red options used the sheet's object red, both stops, so
+none of the three invented anything. The measurement runs opposite to the instinct.
+
+Against the folder the pull sits on:
+
+              tab          hanger
+  slate       8.68:1       8.11:1
+  hanger red  8.68:1       2.06:1
+  pull red    2.17:1       2.06:1
+
+Red and the accent are close in luminance and adjacent in hue, so the pull goes from an
+8.7:1 object to a 2.2:1 one. It pops as a HUE and loses four times its edge as a VALUE,
+and value is the channel that survives a resample and low vision. Same trap the bare
+zipper hit with gold on purple at 1.08:1.
+
+Two other things that were priced: red on the bail alone did not hold together, reading
+as a warning light between a steel slider and a slate tab rather than as one object; and
+Just Cut and Just Color already carry object red, so this would have put it in three of
+eight.

@@ -1,0 +1,12 @@
+Two palettes, same geometry, same draw order. The question is which one the family
+wants for a mark whose subject is a metal part.
+
+slate    dark tape, steel teeth, gold slider. The family's usual reading, accent as
+         subject. Costs contrast: the slider overhangs the tape at both ends, so a
+         third of its edge is gold against the purple tile at about 2.2:1, and it
+         ends up the quietest thing in a mark it is supposed to be the point of.
+
+orange   accent tape, steel teeth AND steel slider, after the reference the brief
+         came with. The subject moves to steel, which every other bright element in
+         the family measures 12 to 15:1 at, and the warm body carries the accent at
+         a size where it actually shows.

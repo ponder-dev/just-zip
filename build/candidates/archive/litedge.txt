@@ -1,0 +1,29 @@
+Where the folder's lit edge goes, or whether it has one.
+
+The generator's header says the front panel "carries the sheet's lit edge where it
+stands proud". It does not. The rect is there, at the sheet's exact value:
+
+  <rect x="232" y="470" width="560" height="30" fill="#ffffff" opacity="0.18"/>
+
+and it is drawn at FRONT.y..FRONT.y+FRONT.r = 470..500. The seam is drawn AFTER it,
+at MID +/- SEAM.t = 438..502, full width, so the lit band is entirely inside the
+seam. Deleting the rect changes the 1024 render by ZERO pixels, verified against the
+shipped file with `magick compare -metric AE`. At 128 and 32 the only difference is
+one antialiased row under the seam's lower edge, 2 to 3 counts out of 255, which is
+subpixel bleed and not a lit edge.
+
+The condition is derivable rather than eyeballed: any part of the band shows only if
+FRONT.r > SEAM.t. It is 30 against 32.
+
+The consequence is that the folder, which is 82% of this mark's ink and holds 43.8%
+of all the warm accent in the eight icons, has no light direction at all. Only the
+slate and the steel do. The sheet: "A direction of light. A lit top edge at #ffffff
+around 18 percent is enough. It stops metal reading as a sticker."
+
+Neither option invents a value. Both use #ffffff at 18% over 30 units, which is what
+the file already contains.
+
+  none       what ships today, with the dead rect removed. Byte identical render.
+  backpanel  the same rect on the BACK panel's top edge, y=300, where nothing covers it.
+
+Filed by review, 2026-08-28.

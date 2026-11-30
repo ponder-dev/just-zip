@@ -1,0 +1,19 @@
+DECIDED: lit. Light at the top, same as every other surface in the mark.
+
+Which way the connection plate's gradient runs. Everything else was identical, and
+both options used the same two steel stops, so neither invented a value.
+
+flip measured four to five times the step at both edges, against the slider
+immediately above and below the plate:
+
+  lit    top 244 vs 229, 15 levels     bottom 154 vs 167, 13 levels
+  flip   top 168 vs 229, 61 levels     bottom 242 vs 167, 75 levels
+
+It was still not taken, for two reasons the numbers do not carry. Flipping does not
+give you the same object with more contrast, it gives you a DIFFERENT object: a raised
+plate catches light on its top face, a slot cut into the slider catches it on the lower
+inner face, so flip reads as a recess rather than as a pad. Both are things a real
+slider has. And the extra contrast is only spent at 1024; at 128 the two are nearly
+indistinguishable and at 32 not at all, which is a size the icon already reads at.
+
+Keeping lit keeps the whole mark on one light source, which is what the sheet asks for.

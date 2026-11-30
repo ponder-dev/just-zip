@@ -1,0 +1,1 @@
+16 degrees, as shipped. Clears the closed run by 5.00 units, which is 0.16 px at 32, so the pull and the chain merge into one mass at the size that decides it.

@@ -1,0 +1,14 @@
+What the zip assembly reads as with the folder and the two-tone taken away. This is
+the section 10 test, and it was run because the file records three silhouette traps
+already backed out of (two rows of dashes reading as sprockets, a 140x124 slider
+reading as a megaphone, arms at FLARE 78 reading as hedge clippers).
+
+The note in make-icon.mjs says FLARE was brought back to 50 so "the assembly stops
+being a zip lying open and becomes a pair of jaws". Measured on the silhouette, the
+jaws reading survives at 50: see the nopull variant, which is pliers or hedge
+clippers. Adding the pull does not remove it, it converts it: a straight shaft 500
+units long, a 104x114 block at 37% along it, and a 62x100 appendage hanging from the
+block's underside is the layout of a hand tool with a trigger.
+
+This operates at 128 and above. At 32 the assembly is a smear and the reading does
+not survive, which is why nothing found it before.

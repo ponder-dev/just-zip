@@ -1,0 +1,3 @@
+CONTROL, not a proposal. Same folder, slider, pull and palette; the seam runs closed
+to the folder edge and the arms are gone. Exists only to size the verb: ship minus
+this = 37 px at 32.

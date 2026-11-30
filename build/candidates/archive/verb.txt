@@ -1,0 +1,14 @@
+Is the verb worth what it costs at 32? Measured, not argued.
+
+The difference between this mark mid-zip and the SAME mark zipped shut is 37 pixels
+out of 1024 at 32. Twenty-two of them move by more than a quarter step. The largest
+single change is 127/255, one level below half contrast, so nothing reaches it. The
+sheet's recorded verdict on the zipper this replaced was "41 pixels out of 1024 at 32,
+none of them reaching half contrast". In the sheet's own units the new verb is 37 px
+and none at half contrast. At 128 it is 473 px with 160 above half contrast, so the
+verb is decisive at 128 and marginal at 32.
+
+The closed variant is a MEASUREMENT CONTROL, not a candidate. It is here so the size
+of the verb can be seen rather than described, and because at 32 it is visibly the
+cleaner of the two: with the arms gone the seam is one crisp bar instead of a bar plus
+a fan of sub-pixel smear. If the verb is kept, that is the thing it is being paid for.

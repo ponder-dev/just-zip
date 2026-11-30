@@ -1,0 +1,222 @@
+{
+  "_about": {
+    "language": "Japanese",
+    "machine": true,
+    "model": "claude-opus-5-5",
+    "date": "2026-11-30",
+    "run": 45,
+    "glossary": 2,
+    "note": "Machine translated, checked back by a second reading. Corrections welcome."
+  },
+  "{after}, down from {before}, {percent} percent smaller": "{after}（{before}から{percent}%縮小）",
+  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}（元の{before}より大きくなりました：小さなファイルばかりのアーカイブは、大半がインデックスそのものです）",
+  "{after}, which is no smaller: this content is already compressed": "{after}（小さくなりません：この内容はすでに圧縮されています）",
+  "{entries} entries, and the classic record counts to {limit}": "エントリが{entries}件あり、従来の形式では{limit}件までしか数えられません",
+  "{first} and {second}": "{first}と{second}",
+  "{n} B": "{n} B",
+  "{n} entry has a name that points outside the folder it would be extracted into. It is refused.|{n} entries have names that point outside the folder they would be extracted into. They are refused.": {
+    "other": "{n}件のエントリは名前が展開先フォルダの外を指しているため、展開しません。"
+  },
+  "{n} entry is a link rather than a file. A link is a second way out of the folder, so it is not created.|{n} entries are links rather than a file. A link is a second way out of the folder, so it is not created.": {
+    "other": "{n}件のエントリはファイルではなくリンクです。リンクはフォルダの外へ出るもう一つの経路になるため、作成しません。"
+  },
+  "{n} entry is password protected, and this tool does not handle passwords.|{n} entries are password protected, and this tool does not handle passwords.": {
+    "other": "{n}件のエントリはパスワードで保護されています。このツールはパスワードに対応していません。"
+  },
+  "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
+    "other": "{n}件のエントリは、このツールが対応していない圧縮方式を使っています。"
+  },
+  "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
+    "other": "{n}個のファイルと{folders}（{size}）。"
+  },
+  "{n} file left out as junk: {names} and more.|{n} files left out as junk: {names} and more.": {
+    "other": "{n}個のファイルを不要なファイルとして除外しました：{names}など。"
+  },
+  "{n} file left out as junk: {names}.|{n} files left out as junk: {names}.": {
+    "other": "{n}個のファイルを不要なファイルとして除外しました：{names}。"
+  },
+  "{n} file went in: {size}|{n} files went in: {size}": {
+    "other": "{n}個のファイルを格納しました：{size}"
+  },
+  "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
+    "other": "{archive}内の{n}個のファイル（展開後{size}）"
+  },
+  "{n} folder|{n} folders": {
+    "other": "{n}個のフォルダ"
+  },
+  "{n} GB": "{n} GB",
+  "{n} KB": "{n} KB",
+  "{n} left out: {detail}. {names} and more.|{n} left out: {detail}. {names} and more.": {
+    "other": "{n}件を除外しました：{detail}。{names}など。"
+  },
+  "{n} left out: {detail}. {names}.|{n} left out: {detail}. {names}.": {
+    "other": "{n}件を除外しました：{detail}。{names}。"
+  },
+  "{n} link is left out, and what it points at is not pulled in.|{n} links are left out, and what they point at is not pulled in.": {
+    "other": "{n}個のリンクは含めず、リンク先も取り込みません。"
+  },
+  "{n} MB": "{n} MB",
+  "{n} name cannot exist on Windows, and is written under a changed name when extracted there.|{n} names cannot exist on Windows, and are written under changed names when extracted there.": {
+    "other": "{n}個の名前はWindowsでは使えないため、Windowsで展開すると別の名前で書き出されます。"
+  },
+  "{n} name was stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.|{n} names were stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.": {
+    "other": "{n}個の名前は、UTF-8であることを示すフラグなしで保存されているため、厳密なソフトでは文字化けします。ここではできるだけ正しく読み取っています。"
+  },
+  "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
+    "other": "このうち{n}個は、送られたものではなくOSが残したファイルです。指定しない限り除外します。"
+  },
+  "{n} TB": "{n} TB",
+  "{n} will be left out: {detail}. {names} and more.|{n} will be left out: {detail}. {names} and more.": {
+    "other": "{n}件を除外します：{detail}。{names}など。"
+  },
+  "{n} will be left out: {detail}. {names}.|{n} will be left out: {detail}. {names}.": {
+    "other": "{n}件を除外します：{detail}。{names}。"
+  },
+  "{name} appeared while the archive was being written, and nothing here writes over a file that exists": "アーカイブの書き込み中に{name}が現れました。このツールは既存のファイルを上書きしません",
+  "{name} cannot be created, because something that is not a folder is in the way": "{name}を作成できません。フォルダではないものが同じ場所にあります",
+  "{name} cannot be opened: {reason}.": "{name}を開けません：{reason}。",
+  "{name} cannot be read: {reason}": "{name}を読み込めません：{reason}",
+  "{name} cannot be written: {reason}": "{name}に書き込めません：{reason}",
+  "{name} does not match the checksum stored with it, so the archive is damaged and this extraction is incomplete": "{name}が保存されているチェックサムと一致しません。アーカイブが破損しているため、展開は不完全です",
+  "{name} grew while it was being read, and is now too big for the entry made for it, so nothing was kept": "{name}は読み込み中にサイズが増え、用意したエントリに収まらなくなったため、何も残していません",
+  "{name} holds more than the {size} bytes the archive says, so the archive is damaged or hostile and nothing was kept": "{name}にはアーカイブに記載された{size}バイトを超えるデータがあります。アーカイブが破損しているか悪意のあるものなので、何も残していません",
+  "{name} is already there, and nothing here writes into a folder that exists": "{name}はすでにあります。このツールは既存のフォルダには書き込みません",
+  "{name} is already there, and nothing here writes over a file that exists": "{name}はすでにあります。このツールは既存のファイルを上書きしません",
+  "{name} is empty: it has 0 bytes, which usually means the download failed": "{name}は空です：0バイトしかなく、通常はダウンロードの失敗を意味します",
+  "{name} is not a gzip file, so it is not a .tar.gz: it may be text or a web page saved under the wrong name": "{name}はgzipファイルではないため、.tar.gzではありません：テキストやWebページが誤った名前で保存されている可能性があります",
+  "{name} is not an archive this tool reads. It reads .zip, .tar.gz, .tgz and .tar.": "{name}はこのツールで読めるアーカイブではありません。対応形式は.zip、.tar.gz、.tgz、.tarです。",
+  "{name} uses compression method {method}, which needs software this tool does not carry": "{name}は圧縮方式{method}を使っています。このツールにはそのためのソフトウェアが含まれていません",
+  "{name} would be written outside the folder it was extracted into, so nothing was written": "{name}は展開先フォルダの外に書き込まれることになるため、何も書き込んでいません",
+  "{name}: {detail}.": "{name}：{detail}。",
+  "{name}: method {method}": "{name}：方式{method}",
+  "a control character": "制御文字",
+  "a link": "リンク",
+  "a special entry": "特殊なエントリ",
+  "A tar has no index, so it is read through once before the first file comes out.": "tarにはインデックスがないため、最初のファイルを取り出す前に一度全体を読み込みます。",
+  "a trailing dot or space, which Windows silently drops": "末尾のピリオドまたはスペース（Windowsでは黙って削除されます）",
+  "An empty folder was made: {path}": "空のフォルダを作成しました：{path}",
+  "And {n} more file not listed here. Unpacking takes it too.|And {n} more files not listed here. Unpacking takes them all.": {
+    "other": "ほかに、ここに表示されていないファイルが{n}件あります。展開するとすべて取り出されます。"
+  },
+  "And {n} more name like that.|And {n} more names like that.": {
+    "other": "ほかに同様の名前が{n}個あります。"
+  },
+  "another entry already writes to {name}": "別のエントリがすでに{name}として書き出されます",
+  "another program has it open": "別のプログラムで開かれています",
+  "Archive made, but {n} thing was left out: {name}|Archive made, but {n} things were left out: {name}": {
+    "other": "アーカイブを作成しましたが、{n}件を除外しました：{name}"
+  },
+  "Archive made: {name}": "アーカイブを作成しました：{name}",
+  "Archives": "アーカイブ",
+  "cannot be read": "読み込み不可",
+  "Compression": "圧縮",
+  "compression method {method} is not one this tool carries": "圧縮方式{method}にはこのツールが対応していません",
+  "Drop files, a folder or an archive": "ファイル、フォルダ、アーカイブをドロップ",
+  "Drop files, a folder or an archive here": "ここにファイル、フォルダ、アーカイブをドロップしてください",
+  "Every entry in it was left out, and the reasons are below.": "中のエントリはすべて除外されました。理由は以下のとおりです。",
+  "Everything in it is empty, so there is nothing to compare.": "中身がすべて空のため、比較できるものがありません。",
+  "Inside": "中身",
+  "it could not be opened": "開けませんでした",
+  "it could not be opened ({code})": "開けませんでした（{code}）",
+  "it could not be read, and it may be damaged or not an archive at all": "読み込めませんでした。破損しているか、アーカイブではない可能性があります",
+  "it could not be written": "書き込めませんでした",
+  "it could not be written ({code})": "書き込めませんでした（{code}）",
+  "it says {size} bytes and holds {held}": "{size}バイトと記載されていますが、実際は{held}バイトです",
+  "it went away while the folder was being read": "フォルダの読み込み中に見つからなくなりました",
+  "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": "アーカイブと同じ場所に{name}という新しいフォルダを作って展開します。すでにあるものには一切手を加えません。",
+  "It will be written beside them as {name}.": "同じ場所に{name}として書き出します。",
+  "Keep .DS_Store, __MACOSX and the rest": ".DS_Store、__MACOSXなども残す",
+  "left behind by an operating system rather than put there on purpose": "意図して置かれたものではなく、OSが残したファイルです",
+  "left out": "除外",
+  "Light, quick": "軽め、高速",
+  "links are not followed, so what they point at is not silently pulled in": "リンクはたどらないため、リンク先が知らないうちに含まれることはありません",
+  "Make an archive the other person can actually open, and open the ones you are sent.": "相手が確実に開けるアーカイブを作り、受け取ったアーカイブを開きます。",
+  "Make the archive": "アーカイブを作成",
+  "Making the archive": "アーカイブを作成しています",
+  "No compression, fastest": "圧縮なし、最速",
+  "Normal": "標準",
+  "Nothing here can be put in an archive.": "アーカイブに入れられるものがありません。",
+  "nothing to compare": "比較対象がありません",
+  "Nothing was unpacked: {name}": "何も展開されませんでした：{name}",
+  "one entry is over 4GB": "4GBを超えるエントリがあります",
+  "one part of the name is {length} characters long, and the limit is {limit}": "名前の一部が{length}文字あり、上限は{limit}文字です",
+  "Open": "開く",
+  "Open an archive": "アーカイブを開く",
+  "password protected": "パスワード保護されています",
+  "refused": "拒否",
+  "Rename anything Windows cannot take": "Windowsで使えない名前を変更する",
+  "renamed to {name} so it can be extracted on Windows": "Windowsで展開できるよう{name}に名前を変更しました",
+  "same name as another entry": "他のエントリと同じ名前",
+  "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": "複数のファイルやフォルダ全体をまとめて扱えます。作成するのはzip、読み込めるのはzip、tar.gz、tarです。",
+  "Smallest, slowest": "最小、低速",
+  "something that is not a folder is in the way": "フォルダではないものが同じ場所にあります",
+  "that place is read only": "その場所は読み取り専用です",
+  "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": "アーカイブが{name}の途中で終わっています：ファイルが記録よりも早く終わっており、通常はダウンロードが完了していないことを意味します",
+  "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": "アーカイブがエントリの途中で終わっています：ファイルが記録よりも早く終わっており、通常はダウンロードが完了していないことを意味します",
+  "the archive is over 4GB": "アーカイブが4GBを超えています",
+  "the central directory starts past 4GB": "セントラルディレクトリの開始位置が4GBを超えています",
+  "the character {chars}": "文字{chars}",
+  "the compressed data in this .tar.gz is damaged, so it cannot be read to the end": "この.tar.gzの圧縮データが破損しているため、最後まで読み込めません",
+  "the contents do not match the checksum stored with them": "内容が保存されているチェックサムと一致しません",
+  "the disk accepted no bytes, so it is probably full": "ディスクに1バイトも書き込めませんでした。容量がいっぱいの可能性があります",
+  "the disk is full": "ディスクがいっぱいです",
+  "the entry has no name at all": "エントリに名前がまったくありません",
+  "the file ended earlier than its own records say it should, so it is truncated": "ファイルが記録よりも早く終わっています。途中で切れています",
+  "the index points at {name} but there is no entry there, so the archive is damaged": "インデックスは{name}を指していますが、そこにエントリがありません。アーカイブが破損しています",
+  "the name climbs out of the folder with \"..\", which is how an archive writes over files it was never given": "名前に「..」が含まれ、フォルダの外へ出ています。これは、アーカイブが渡されていないファイルを上書きする手口です",
+  "the name contains a control character": "名前に制御文字が含まれています",
+  "the name contains a null byte, so it is not the name it appears to be": "名前にヌルバイトが含まれているため、見た目どおりの名前ではありません",
+  "the name is {length} characters long, which no filesystem will take": "名前が{length}文字あり、どのファイルシステムでも使えません",
+  "the name is an absolute path, and an entry may only be relative": "名前が絶対パスです。エントリには相対パスしか使えません",
+  "the name is empty once the separators are taken out": "区切り文字を除くと名前が空になります",
+  "the name is too long for this disk": "名前がこのディスクには長すぎます",
+  "the name starts with a drive letter, which points outside the folder entirely": "名前がドライブ文字で始まっており、完全にフォルダの外を指しています",
+  "the reserved device name {name}": "予約されたデバイス名{name}",
+  "the zip64 record is not where the archive says it is": "zip64レコードがアーカイブの示す位置にありません",
+  "there are already thousands of files called {name} here": "ここには{name}という名前のファイルがすでに何千個もあります",
+  "there is already an entry called {name}": "{name}という名前のエントリがすでにあります",
+  "there is nothing here by that name": "その名前のものはここにありません",
+  "There is nothing to put in an archive.": "アーカイブに入れるものがありません。",
+  "There is nothing to put in an archive. What was left out: {why}.": "アーカイブに入れるものがありません。除外されたもの：{why}。",
+  "There was nothing in it to unpack.": "展開するものが入っていませんでした。",
+  "this .tar.gz ends early: the file ended before its compressed data did, which usually means the download did not finish": "この.tar.gzは途中で終わっています：圧縮データより先にファイルが終わっており、通常はダウンロードが完了していないことを意味します",
+  "this archive is over one of the old 4GB limits and was written without the zip64 records that describe it, so part of it cannot be found": "このアーカイブは旧来の4GBの上限のいずれかを超えていますが、それを記述するzip64レコードなしで書かれているため、一部が見つかりません",
+  "this archive is truncated: its index starts past the end of the file": "このアーカイブは途中で切れています：インデックスの開始位置がファイルの末尾より後ろです",
+  "this archive says it holds {count} entries and its index describes {found}, so it is damaged": "このアーカイブは{count}件のエントリを含むとしていますが、インデックスに記載されているのは{found}件です。破損しています",
+  "this archive says it is zip64 and the record that would say where is missing": "このアーカイブはzip64だとしていますが、その位置を示すレコードがありません",
+  "this archive says its index alone is {size}, which no archive anyone made on purpose has": "このアーカイブはインデックスだけで{size}あるとしていますが、意図して作られたアーカイブではありえないサイズです",
+  "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": "このアーカイブはzip64を使っているため、旧来の4GBまたは65535エントリの上限のいずれかを超えています。現在のソフトならどれでも読めます。",
+  "this does not look like a tar archive: the header checksum does not add up": "tarアーカイブではないようです：ヘッダーのチェックサムが合いません",
+  "this does not look like a zip archive: the record at the end that says what is in it is not there": "zipアーカイブではないようです：内容を示す末尾のレコードがありません",
+  "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": "このエントリはデバイス、パイプなどの特殊なtarメンバー（タイプ{type}）で、このツールが書き出せるファイルではありません",
+  "this entry is a device, pipe or other special tar member, which has no contents to read": "このエントリはデバイス、パイプなどの特殊なtarメンバーで、読み込む内容がありません",
+  "this entry is a link rather than a file, and a link is a second way out of the folder": "このエントリはファイルではなくリンクです。リンクはフォルダの外へ出るもう一つの経路になります",
+  "this entry is a link, and a link is not read": "このエントリはリンクで、リンクは読み込みません",
+  "this entry is password protected, and this tool does not handle passwords": "このエントリはパスワードで保護されています。このツールはパスワードに対応していません",
+  "this entry uses compression method {method}, which needs software this tool does not carry": "このエントリは圧縮方式{method}を使っています。このツールにはそのためのソフトウェアが含まれていません",
+  "this is a device, a socket or a pipe rather than a file": "ファイルではなく、デバイス、ソケット、パイプのいずれかです",
+  "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": "tarアーカイブではありません：tarの形式で始まっていないため、テキストやWebページが誤った名前で保存されている可能性があります",
+  "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": "tarアーカイブではありません：エントリを1つも格納できないほど短いため、テキストが誤った名前で保存されている可能性があります",
+  "this is the archive being written": "書き込み中のアーカイブ自体です",
+  "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": "このtarは破損しています：途中のエントリヘッダーが読み取れないため、ファイルが途中で切れているか壊れています",
+  "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": "このzipは途中で終わっています：先頭はzipですが、内容を示す末尾のレコードがありません。通常はダウンロードが完了していないことを意味します",
+  "Unpack it": "展開",
+  "Unpacked into {path}": "{path}に展開しました",
+  "Unpacked, but {n} thing was left out: {name}|Unpacked, but {n} things were left out: {name}": {
+    "other": "展開しましたが、{n}件を除外しました：{name}"
+  },
+  "Unpacked: {name}": "展開しました：{name}",
+  "Unpacking": "展開",
+  "Unpacking the archive": "アーカイブを展開しています",
+  "Video, JPEG and PNG pictures and anything else already packed are stored as they are, whatever this says. Compressing them again costs minutes and saves nothing.": "動画、JPEGやPNGの画像など、すでに圧縮されているものは、この設定にかかわらずそのまま格納します。再圧縮しても時間がかかるだけで、小さくはなりません。",
+  "What goes in": "含めるもの",
+  "What should go in the archive (several at once is fine)": "アーカイブに入れるものを選択（複数可）",
+  "Which archive to open": "開くアーカイブを選択",
+  "Which folder should go in the archive (several at once is fine)": "アーカイブに入れるフォルダを選択（複数可）",
+  "Windows will refuse this name: {problems}": "Windowsではこの名前を使えません：{problems}",
+  "written as {name}, because Windows will not take the name it was given": "Windowsでは元の名前を使えないため、{name}として書き出しました",
+  "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": "旧来の4GBまたは65535エントリの上限のいずれかを超えているため、zip64で書き出しました。",
+  "you do not have permission to read it": "読み取る権限がありません",
+  "you do not have permission to write there": "そこに書き込む権限がありません",
+  "Zipping will not make this much smaller. Just Fits shrinks a video or picture to fit a size limit.": "ZIPにしても、これはあまり小さくなりません。Just Fitsなら、動画や画像をサイズの上限に収まるよう縮小できます。"
+}

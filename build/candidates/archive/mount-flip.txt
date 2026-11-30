@@ -1,0 +1,2 @@
+Lit from below. Higher contrast at both edges, but it reads as a recess rather than a
+raised plate, and the gain is only visible at 1024.

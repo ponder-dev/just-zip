@@ -1,0 +1,13 @@
+The same instrument, moved to where it renders: #ffffff at 18% over 30 units on the
+back panel's top edge, y=BACK.y=300, clipped to folderBody so it stops at the folder.
+
+Differs from the shipped render by 16654 pixels at 1024.
+
+Argument for: the folder is the largest object in the family by accent area and it is
+the only large object in the eight with no light direction on it. The steel slider,
+the slate pull and the slate hanger are all lit; the thing they sit on is not, so the
+light in this icon currently falls only on the small parts.
+
+Argument against: at y=300 the band sits under the folder tab, which overlaps the
+back panel's top edge from x=232 to x=494, so the lit strip is broken by the tab
+rather than running the panel's full width. Check that at 128 before taking it.

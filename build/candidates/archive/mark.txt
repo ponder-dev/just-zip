@@ -1,0 +1,82 @@
+The mark itself. folder is shipped, chain is the bare zipper it replaced.
+
+WHAT CHANGED, and why it is not a tidy-up
+The zip was mid-action, split open ahead of the slider. It is now closed, the slider
+parked at the right hand end, and the folder is drawn as two planes with the zip on the
+seam where they meet, which is the folder's mouth. A zip across the middle of a folder
+is decoration; along the opening it is the mechanism.
+
+Closing it settled three findings at once, all of them measured:
+  - the open V read as pliers in silhouette, and as a hand tool with a trigger once the
+    pull was added. There is no V now.
+  - the mouth was THINNER than the closed band over 83% of its run, while the comment
+    claimed it was wider. The figure it claimed, 100 units, corresponded to no edge in
+    the drawing.
+  - the verb ablated to 37 changed pixels at 32 with nothing at half contrast, against
+    the sheet's own recorded verdict on the bare zipper, "41 pixels out of 1024 at 32,
+    none of them reaching half contrast". The same footprint, so the same failure.
+
+The cost is that the mark is no longer mid-action. That is a choice, not a loss. The
+sheet makes action ONE OF TWO routes, and review found this mark already satisfies the
+BORROWED route better than the action one: a yellow folder with a zip across it is
+unowned, unencumbered, and means exactly what the tool does. Both borrowing tests pass.
+Closing the zip defends the stronger flank on purpose instead of half defending the
+harder one.
+
+ALSO FIXED, each caught by measurement rather than by looking
+  - Two asserts were rewritten to guard the quantity they NAME rather than the one
+    beside it. Both then failed on a drawing that had passed for three renders. The
+    closed run was nine separate teeth with a 3 unit clearance, not a chain; it is now
+    one connected component, verified by flood fill against a control.
+  - A third assert was DELETED rather than tuned. It used thickness as a proxy for
+    "the open half is not lighter at 32", and thickness cannot express that. An assert
+    measuring the wrong quantity is the fault the file was pulled up for.
+  - Tooth pitch 18 to 28 units. At 18 they were 0.56 px at 32, below what can resolve,
+    and beat visibly on a four tooth cycle at 128. They could be deleted without
+    changing the 32 px silhouette by one pixel while costing the seam half its contrast.
+  - Dead code behind a comment claiming the pull's slot was a real hole. It is an
+    ellipse in the folder fill, honest only because the pull lies entirely on the panel.
+  - The seam's round caps put 14 units of bare slate past the slider, and 16 units off
+    the folder at each side, which took the mark to 592 wide, past the band ceiling.
+
+MEASURED
+  alpha at 512      0.615255, and per pixel against a bare tile the difference is 0
+                    everywhere, which is stronger than the mean
+  artwork           560 x 472. Equal to Just Fits on width; the row is cut 577,
+                    color 562, zip 560, fits 560, overlay 553, caption 548, jpeg 526
+  two planes        back 250,196,88 against front 243,176,69, a 1.15:1 step. One accent
+                    ramp over the mark's extent, so that is one light on two heights,
+                    not two invented colours
+  closed run        one connected component. Control: a patch of bare folder returns 0
+
+OPEN, not fixed, and yours to price
+  Just Zip holds 43.8% of all the warm accent in the eight, 3.11x the next icon, and
+  the accent is 82.0% of its OWN ink with zero paper-white pixels.
+
+  An earlier version of this note said Just Zip was the heaviest mark in the family at
+  23.2% against Just Cut's 11.1%. Both figures were true when written and stale 75
+  minutes later, because three siblings were rebuilt in between. Just Color is heavier
+  at every threshold and Just Cut measures 16.9%, not 11.1%. Family claims cannot be
+  checked from inside one icon and go off the moment a sibling is rebuilt, so re-measure
+  them rather than quoting this paragraph.
+  The sheet assigns white to paper and card and one warm accent "to give the eye
+  somewhere to land". At 82% the accent is not a landing point, it is the ground, and
+  the slate seam is what the eye lands on: the two roles have swapped rather than one
+  being stretched. The value is legal, the role is not what the sheet describes, and no
+  card-white variant has been rendered.
+
+  Worth knowing before pricing it: Just Overlay already paints a card in the accent
+  too, 65775 px, a third of Just Zip's. The card-white rule is broken by a sibling
+  already, at a third the scale.
+
+  The drop shadow floods #0b0910 at 30%, which is not a sheet fill. It is byte
+  identical in all six workshop icons and absent from both released ones, so it is the
+  family-wide gap the sheet's drift list now names, not something invented here.
+
+----------------------------------------
+
+chain: the bare zipper, two open tapes running into a slider. Measurably correct and
+kept for comparison. Replaced for a reason no measurement finds: it draws a synonym for
+the tool's name and never says what is being zipped. Generator kept as
+scripts/make-icon.chain.mjs, and the mid-zip folder as make-icon.split.mjs. Nothing
+builds from either.

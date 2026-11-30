@@ -1,0 +1,107 @@
+# How Just Zip is packaged, for three platforms.
+#
+# There is no extraResources block, and there is not going to be one: this tool
+# vendors no binaries. The whole of it is src/, and the command line runs on a
+# plain node with nothing installed. See THIRD-PARTY-NOTICES.md.
+#
+# Everything else here is settled across the family and a change to it is drift
+# rather than a decision.
+
+appId: com.ponderdev.justzip
+productName: "Just Zip"
+copyright: Copyright © PonderDev
+
+directories:
+  output: dist
+  buildResources: build
+
+files:
+  - src/**/*
+  - package.json
+  # The skill the start screen's Copy skill hands over, read by main.
+  - agents/skills/**/*
+  # The GPL wants its terms travelling with the binary, not just sitting in
+  # the repo for whoever thinks to look.
+  - LICENSE
+  - THIRD-PARTY-NOTICES.md
+
+asar: true
+
+# No update feed. Downloaded once and left alone, so it must never phone home
+# looking for a newer version.
+publish: null
+
+mac:
+  category: public.app-category.utilities
+  icon: build/icon.icns
+  # One download that works on both chips, which is the promise the rest of
+  # the family makes. It costs a second Electron, which is the price of not
+  # asking people what is inside their computer.
+  target:
+    - target: dmg
+      arch: [universal]
+    # Just Tool Belt installs from the zip: a disk image cannot be mounted
+    # reliably from a background process.
+    - target: zip
+      arch: [universal]
+  # The house download names (CONTRACT.md section 7): no version, ever, and no
+  # architecture where an OS has only one build. Set on mac as well as dmg so
+  # the zip cannot fall through to electron-builder's default, which carries
+  # the version.
+  artifactName: JustZip-mac.${ext}
+  # Unsigned: a Developer ID costs more per year than a free app will make.
+  # Users get past Gatekeeper with right-click then Open.
+  identity: null
+  notarize: false
+  darkModeSupport: true
+
+dmg:
+  title: "Just Zip"
+  # No version in the filename, so download links keep working across releases.
+  artifactName: JustZip-mac.${ext}
+
+linux:
+  icon: build/icon.png
+  category: Utility
+  synopsis: "Make and open zip archives"
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: tar.gz
+      arch: [x64]
+  # Machine word rather than node word, and set here too, or the tar.gz falls
+  # through to a name carrying the node word.
+  artifactName: JustZip-linux-x86_64.${ext}
+
+appImage:
+  # AppImages are named by the machine word rather than the node word, which
+  # is what people expect to see on the download page.
+  artifactName: JustZip-linux-x86_64.${ext}
+
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+    # Just Tool Belt installs from the zip: the portable exe unpacks itself to
+    # a temporary folder on every run, so it cannot be installed.
+    - target: zip
+      arch: [x64]
+  artifactName: JustZip-windows.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: JustZip-windows-setup.${ext}
+  shortcutName: "Just Zip"
+
+portable:
+  artifactName: JustZip-windows-portable.${ext}
+
+# The static AppImage runtime: it needs no libfuse2, which a fresh Ubuntu 24.04 does not have,
+# and it builds on any machine.
+toolsets:
+  appimage: "1.0.3"

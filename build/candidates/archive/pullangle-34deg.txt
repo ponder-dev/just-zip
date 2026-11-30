@@ -1,0 +1,1 @@
+34 degrees, the previous value. The pull tip lands at x 553 and overlaps the closed run outright, minimum clearance 0.00. This is the state the rework was correcting, kept here so the direction of travel is visible.

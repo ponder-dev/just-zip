@@ -1,0 +1,10 @@
+PULL.angle. The header says the rotation exists because "a vertical pull covers the
+chain it is supposed to be proving", but rotating this pull swings its tip LEFT, toward
+the chain, not away from it. Measured minimum clearance between the pull group and the
+closed run at 1024: 0 degrees clears by 25.02 units, 16 degrees (shipped) by 5.00,
+34 degrees (previous) by 0.00, ie it overlaps. So the parameter works backwards from its
+own stated purpose and its optimum, by that purpose, is 0.
+The open question is therefore not which value clears the chain, it is whether the lean
+is wanted for a different reason nobody has written down. At 32 the pull contributes 25
+of 1024 pixels at 16 degrees and 26 at 34, with zero pixels reaching half contrast in
+either case, so the angle is not what makes the action legible or illegible.

@@ -1,0 +1,12 @@
+The dead rect deleted and the header claim withdrawn. Renders byte identical to what
+ships today: `magick compare -metric AE` against build/icon.png returns 0.
+
+This is the honest version of the current drawing. The folder carries no lit edge,
+the seam and the pull and the slider carry the feathered one, and nothing in the file
+claims otherwise. It costs a comment and gains nothing visually, because visually it
+IS the current icon.
+
+Argument for: the folder's top edge is the folder TAB's edge, not the back panel's,
+and a lit band on a body whose lit edge is hidden behind its own tab is a light with
+no source. Card is also not metal, and the sheet's reason for the lit edge is "it
+stops METAL reading as a sticker".
