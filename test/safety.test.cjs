@@ -39,9 +39,15 @@ process.on('exit', () => {
   for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true });
 });
 
+// A tool on this machine, as a path Node can start. These tests read our archives back with the
+// Unix tools; on Windows `which` may be Git's, answering with a path like /bin/unzip that only its own
+// shell understands, so there they are skipped, and the answer must exist elsewhere.
 function have(tool) {
+  if (process.platform === 'win32') return null;
   const found = spawnSync('which', [tool], { encoding: 'utf8' });
-  return found.status === 0 ? found.stdout.trim() : null;
+  if (found.status !== 0) return null;
+  const first = found.stdout.trim();
+  return first && require('node:fs').existsSync(first) ? first : null;
 }
 const SYSTEM_UNZIP = have('unzip');
 const SYSTEM_ZIP = have('zip');
