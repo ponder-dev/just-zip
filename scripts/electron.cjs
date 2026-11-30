@@ -28,7 +28,9 @@ child.on('error', (err) => {
   process.exit(1);
 });
 child.on('exit', (code, signal) => {
-  if (signal) process.kill(process.pid, signal);
+  // Killed by a signal: exit as a shell does (128 + its number). Re-raising it here would be caught
+  // by this script's own signal listeners below, and the run would end 0, as if it had passed.
+  if (signal) process.exit(128 + (require('node:os').constants.signals[signal] || 0));
   else process.exit(code === null ? 1 : code);
 });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => child.kill(sig));
