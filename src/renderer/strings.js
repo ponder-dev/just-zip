@@ -197,7 +197,7 @@
   "Working": "Procesando",
   "Written to {path}": "Guardado en {path}",
   "{after}, down from {before}, {percent} percent smaller": "{after}, antes {before}: un {percent} % más pequeño",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, más que los {before} de entrada: con archivos pequeños, el archivo comprimido es sobre todo su propio índice",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, más que los {before} de los propios archivos: con archivos pequeños, el archivo comprimido es sobre todo su propio índice",
   "{after}, which is no smaller: this content is already compressed": "{after}, no ocupa menos: este contenido ya está comprimido",
   "{entries} entries, and the classic record counts to {limit}": "{entries} elementos, y el registro clásico solo llega a {limit}",
   "{first} and {second}": "{first} y {second}",
@@ -237,10 +237,15 @@
    "many": "Se omitieron {n} archivos basura: {names}.",
    "other": "Se omitieron {n} archivos basura: {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-   "one": "{n} archivo de entrada: {size}",
-   "many": "{n} archivos de entrada: {size}",
-   "other": "{n} archivos de entrada: {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+   "one": "Se ha añadido {n} archivo y el archivo comprimido ocupa {size}",
+   "many": "Se han añadido {n} archivos y el archivo comprimido ocupa {size}",
+   "other": "Se han añadido {n} archivos y el archivo comprimido ocupa {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+   "one": "Se ha añadido {n} archivo. Todo lo que contiene está vacío, así que no hay nada que comparar.",
+   "many": "Se han añadido {n} archivos. Todo lo que contiene está vacío, así que no hay nada que comparar.",
+   "other": "Se han añadido {n} archivos. Todo lo que contiene está vacío, así que no hay nada que comparar."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
    "one": "{n} archivo, {size} al descomprimir, de {archive}",
@@ -344,7 +349,6 @@
   "Drop files, a folder or an archive": "Suelta archivos, una carpeta o un archivo comprimido",
   "Drop files, a folder or an archive here": "Suelta aquí archivos, una carpeta o un archivo comprimido",
   "Every entry in it was left out, and the reasons are below.": "Se omitieron todos sus elementos. Los motivos aparecen abajo.",
-  "Everything in it is empty, so there is nothing to compare.": "Todo su contenido está vacío, así que no hay nada que comparar.",
   "Inside": "Contenido",
   "it could not be opened": "no se pudo abrir",
   "it could not be opened ({code})": "no se pudo abrir ({code})",
@@ -649,7 +653,7 @@
   "Working": "Processando",
   "Written to {path}": "Gravado em {path}",
   "{after}, down from {before}, {percent} percent smaller": "{after}, eram {before}: {percent}% menor",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, mais que os {before} originais: um arquivo compactado com arquivos pequenos é quase todo o próprio índice",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, mais que os {before} dos próprios arquivos: com arquivos pequenos, o arquivo compactado é quase só o seu índice",
   "{after}, which is no smaller: this content is already compressed": "{after}, sem redução: este conteúdo já está compactado",
   "{entries} entries, and the classic record counts to {limit}": "{entries} itens, e o registro clássico só conta até {limit}",
   "{first} and {second}": "{first} e {second}",
@@ -689,10 +693,15 @@
    "many": "{n} arquivos inúteis deixados de fora: {names}.",
    "other": "{n} arquivos inúteis deixados de fora: {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-   "one": "{n} arquivo incluído: {size}",
-   "many": "{n} arquivos incluídos: {size}",
-   "other": "{n} arquivos incluídos: {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+   "one": "Foi incluído {n} arquivo, e o arquivo compactado tem {size}",
+   "many": "Foram incluídos {n} arquivos, e o arquivo compactado tem {size}",
+   "other": "Foram incluídos {n} arquivos, e o arquivo compactado tem {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+   "one": "Foi incluído {n} arquivo. Ele está vazio, então não há o que comparar.",
+   "many": "Foram incluídos {n} arquivos. Todos estão vazios, então não há o que comparar.",
+   "other": "Foram incluídos {n} arquivos. Todos estão vazios, então não há o que comparar."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
    "one": "{n} arquivo, {size} depois de descompactado, de {archive}",
@@ -796,7 +805,6 @@
   "Drop files, a folder or an archive": "Solte arquivos, uma pasta ou um arquivo compactado",
   "Drop files, a folder or an archive here": "Solte arquivos, uma pasta ou um arquivo compactado aqui",
   "Every entry in it was left out, and the reasons are below.": "Todos os itens dele ficaram de fora, e os motivos estão abaixo.",
-  "Everything in it is empty, so there is nothing to compare.": "Tudo nele está vazio, então não há o que comparar.",
   "Inside": "Conteúdo",
   "it could not be opened": "não foi possível abri-lo",
   "it could not be opened ({code})": "não foi possível abri-lo ({code})",
@@ -1101,7 +1109,7 @@
   "Working": "En cours",
   "Written to {path}": "Enregistrée dans {path}",
   "{after}, down from {before}, {percent} percent smaller": "{after} au lieu de {before}, soit {percent} % de moins",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, soit plus que les {before} de départ : une archive de petits fichiers est surtout faite de son propre index",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, plus que les {before} des fichiers eux-mêmes : une archive de petits fichiers est surtout faite de son propre index",
   "{after}, which is no smaller: this content is already compressed": "{after}, sans gain de taille : ce contenu est déjà compressé",
   "{entries} entries, and the classic record counts to {limit}": "{entries} entrées, alors que l’enregistrement classique ne compte que jusqu’à {limit}",
   "{first} and {second}": "{first} et {second}",
@@ -1141,10 +1149,15 @@
    "many": "{n} fichiers parasites écartés : {names}.",
    "other": "{n} fichiers parasites écartés : {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-   "one": "{n} fichier en entrée : {size}",
-   "many": "{n} fichiers en entrée : {size}",
-   "other": "{n} fichiers en entrée : {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+   "one": "{n} fichier a été ajouté, et l’archive fait {size}",
+   "many": "{n} de fichiers ont été ajoutés, et l’archive fait {size}",
+   "other": "{n} fichiers ont été ajoutés, et l’archive fait {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+   "one": "{n} fichier a été ajouté. Tout son contenu est vide, il n’y a donc rien à comparer.",
+   "many": "{n} de fichiers ont été ajoutés. Tout leur contenu est vide, il n’y a donc rien à comparer.",
+   "other": "{n} fichiers ont été ajoutés. Tout leur contenu est vide, il n’y a donc rien à comparer."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
    "one": "{n} fichier, {size} après décompression, dans {archive}",
@@ -1248,7 +1261,6 @@
   "Drop files, a folder or an archive": "Déposez des fichiers, un dossier ou une archive",
   "Drop files, a folder or an archive here": "Déposez des fichiers, un dossier ou une archive ici",
   "Every entry in it was left out, and the reasons are below.": "Toutes ses entrées ont été exclues, les raisons sont indiquées ci-dessous.",
-  "Everything in it is empty, so there is nothing to compare.": "Tout son contenu est vide : il n’y a rien à comparer.",
   "Inside": "Contenu",
   "it could not be opened": "impossible de l’ouvrir",
   "it could not be opened ({code})": "impossible de l’ouvrir ({code})",
@@ -1540,7 +1552,7 @@
   "Working": "In Arbeit",
   "Written to {path}": "Gespeichert unter {path}",
   "{after}, down from {before}, {percent} percent smaller": "{after} statt {before}, {percent} Prozent kleiner",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, also mehr als die ursprünglichen {before}: Bei vielen kleinen Dateien besteht ein Archiv vor allem aus seinem eigenen Index",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, also mehr als die {before} der Dateien selbst: Bei kleinen Dateien besteht ein Archiv vor allem aus seinem eigenen Inhaltsverzeichnis",
   "{after}, which is no smaller: this content is already compressed": "{after}, also nicht kleiner: Dieser Inhalt ist bereits komprimiert",
   "{entries} entries, and the classic record counts to {limit}": "{entries} Einträge, und der klassische Datensatz zählt nur bis {limit}",
   "{first} and {second}": "{first} und {second}",
@@ -1573,9 +1585,13 @@
    "one": "{n} Datei als Datenmüll ausgelassen: {names}.",
    "other": "{n} Dateien als Datenmüll ausgelassen: {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-   "one": "{n} Datei eingepackt: {size}",
-   "other": "{n} Dateien eingepackt: {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+   "one": "{n} Datei wurde gepackt, und das Archiv hat {size}",
+   "other": "{n} Dateien wurden gepackt, und das Archiv hat {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+   "one": "{n} Datei wurde gepackt. Alles darin ist leer, es gibt also nichts zu vergleichen.",
+   "other": "{n} Dateien wurden gepackt. Alles darin ist leer, es gibt also nichts zu vergleichen."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
    "one": "{n} Datei, entpackt {size}, aus {archive}",
@@ -1666,7 +1682,6 @@
   "Drop files, a folder or an archive": "Dateien, einen Ordner oder ein Archiv ablegen",
   "Drop files, a folder or an archive here": "Dateien, einen Ordner oder ein Archiv hier ablegen",
   "Every entry in it was left out, and the reasons are below.": "Alle Einträge darin wurden ausgelassen, die Gründe stehen unten.",
-  "Everything in it is empty, so there is nothing to compare.": "Alles darin ist leer, daher gibt es nichts zu vergleichen.",
   "Inside": "Inhalt",
   "it could not be opened": "das Öffnen ist fehlgeschlagen",
   "it could not be opened ({code})": "das Öffnen ist fehlgeschlagen ({code})",
@@ -1944,7 +1959,7 @@
   "Working": "処理中",
   "Written to {path}": "{path}に書き出しました",
   "{after}, down from {before}, {percent} percent smaller": "{after}（{before}から{percent}%縮小）",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}（元の{before}より大きくなりました：小さなファイルばかりのアーカイブは、大半がインデックスそのものです）",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}（元のファイルの合計{before}より大きくなります：小さなファイルばかりのアーカイブは、大半が索引情報です）",
   "{after}, which is no smaller: this content is already compressed": "{after}（小さくなりません：この内容はすでに圧縮されています）",
   "{entries} entries, and the classic record counts to {limit}": "エントリが{entries}件あり、従来の形式では{limit}件までしか数えられません",
   "{first} and {second}": "{first}と{second}",
@@ -1970,8 +1985,11 @@
   "{n} file left out as junk: {names}.|{n} files left out as junk: {names}.": {
    "other": "{n}個のファイルを不要なファイルとして除外しました：{names}。"
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-   "other": "{n}個のファイルを格納しました：{size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+   "other": "ファイル{n}個を追加しました。アーカイブは{size}です"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+   "other": "ファイル{n}個を追加しました。中身がすべて空のため、サイズを比較できません。"
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
    "other": "{archive}内の{n}個のファイル（展開後{size}）"
@@ -2049,7 +2067,6 @@
   "Drop files, a folder or an archive": "ファイル、フォルダ、アーカイブをドロップ",
   "Drop files, a folder or an archive here": "ここにファイル、フォルダ、アーカイブをドロップしてください",
   "Every entry in it was left out, and the reasons are below.": "中のエントリはすべて除外されました。理由は以下のとおりです。",
-  "Everything in it is empty, so there is nothing to compare.": "中身がすべて空のため、比較できるものがありません。",
   "Inside": "中身",
   "it could not be opened": "開けませんでした",
   "it could not be opened ({code})": "開けませんでした（{code}）",

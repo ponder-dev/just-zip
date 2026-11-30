@@ -632,6 +632,14 @@ async function checkLanguageSwitch(win) {
     await until(`document.querySelector('#start .k-file-name') && document.querySelector('#start .k-file-name').textContent === 'sized.txt'`);
     const facts = await js(`document.querySelector('#start .k-file-facts').textContent`);
     if (!/1,5 /.test(facts) || /1\.5/.test(facts)) problems.push('in German a size should read 1,5, not 1.5: ' + facts);
+    // Choices on the make screen survive a switch: a reset 'Rename anything Windows cannot take'
+    // would make a different archive with no sign anything changed.
+    await js(`(() => { for (const id of ['keep-junk', 'portable']) { const b = document.getElementById(id); b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
+    await pick('fr');
+    await until(`document.documentElement.lang === 'fr'`);
+    await until(`document.querySelector('#start .k-file-name') && document.querySelector('#start .k-file-name').textContent === 'sized.txt'`);
+    const boxes = await js(`({ junk: document.getElementById('keep-junk').checked, portable: document.getElementById('portable').checked })`);
+    if (!boxes.junk || !boxes.portable) problems.push('switching language on the make screen undid the ticked options: ' + JSON.stringify(boxes));
     // Put it back, so nothing after this runs in German.
     await js(`window.localStorage.clear()`);
   } catch (err) {

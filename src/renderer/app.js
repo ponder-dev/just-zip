@@ -521,8 +521,9 @@ function renderDone(mode, result) {
   const lines = [];
   let title; let detail; let where = ''; let reveal = true; let revealLabel;
   if (mode === 'make') {
-    const sizes = result.originalBytes ? result.saving : t('Everything in it is empty, so there is nothing to compare.');
-    detail = tn(result.files, '{n} file went in: {size}', '{n} files went in: {size}', { size: sizes });
+    detail = result.originalBytes
+      ? tn(result.files, '{n} file went in, and the archive is {size}', '{n} files went in, and the archive is {size}', { size: result.saving })
+      : tn(result.files, '{n} file went in. Everything in it is empty, so there is nothing to compare.', '{n} files went in. Everything in it is empty, so there is nothing to compare.');
     title = left
       ? tn(left, 'Archive made, but {n} thing was left out: {name}', 'Archive made, but {n} things were left out: {name}', { name: result.name })
       : t('Archive made: {name}', { name: result.name });
@@ -575,8 +576,13 @@ function showDone(title, detail, where, revealLabel, lines, { reveal = true, ove
  */
 function keepForSwitch() {
   if (!looked) return;
-  carried.set('carry', { paths: looked.paths || [looked.path], result: finished && !finished.cancelled ? { mode: looked.mode === 'open' ? 'open' : 'make', finished } : null });
+  const options = {};
+  for (const id of OPTION_BOXES) options[id] = el(id).checked;
+  carried.set('carry', { paths: looked.paths || [looked.path], options, level: el('level').value, result: finished && !finished.cancelled ? { mode: looked.mode === 'open' ? 'open' : 'make', finished } : null });
 }
+
+// The choices on the make and unpack screens, which a language switch must not undo.
+const OPTION_BOXES = ['keep-junk', 'portable', 'keep-junk-out'];
 
 async function restore() {
   const carry = carried.get('carry');
@@ -584,6 +590,17 @@ async function restore() {
   if (!carry || !Array.isArray(carry.paths) || !carry.paths.length) return;
   try {
     await lookAt(carry.paths.map(String));
+    if (carry.options && typeof carry.options === 'object') {
+      for (const id of OPTION_BOXES) {
+        if (typeof carry.options[id] !== 'boolean' || el(id).checked === carry.options[id]) continue;
+        el(id).checked = carry.options[id];
+        el(id).dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    if (typeof carry.level === 'string' && carry.level !== el('level').value && [...el('level').options].some((o) => o.value === carry.level)) {
+      el('level').value = carry.level;
+      el('level').dispatchEvent(new Event('change', { bubbles: true }));
+    }
     if (carry.result && looked && !busy) {
       finished = carry.result.finished;
       renderDone(carry.result.mode, finished);

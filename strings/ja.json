@@ -4,12 +4,12 @@
     "machine": true,
     "model": "claude-opus-5-5",
     "date": "2026-11-30",
-    "run": 45,
+    "run": 46,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{after}, down from {before}, {percent} percent smaller": "{after}（{before}から{percent}%縮小）",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}（元の{before}より大きくなりました：小さなファイルばかりのアーカイブは、大半がインデックスそのものです）",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}（元のファイルの合計{before}より大きくなります：小さなファイルばかりのアーカイブは、大半が索引情報です）",
   "{after}, which is no smaller: this content is already compressed": "{after}（小さくなりません：この内容はすでに圧縮されています）",
   "{entries} entries, and the classic record counts to {limit}": "エントリが{entries}件あり、従来の形式では{limit}件までしか数えられません",
   "{first} and {second}": "{first}と{second}",
@@ -35,8 +35,11 @@
   "{n} file left out as junk: {names}.|{n} files left out as junk: {names}.": {
     "other": "{n}個のファイルを不要なファイルとして除外しました：{names}。"
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-    "other": "{n}個のファイルを格納しました：{size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+    "other": "ファイル{n}個を追加しました。アーカイブは{size}です"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+    "other": "ファイル{n}個を追加しました。中身がすべて空のため、サイズを比較できません。"
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
     "other": "{archive}内の{n}個のファイル（展開後{size}）"
@@ -114,7 +117,6 @@
   "Drop files, a folder or an archive": "ファイル、フォルダ、アーカイブをドロップ",
   "Drop files, a folder or an archive here": "ここにファイル、フォルダ、アーカイブをドロップしてください",
   "Every entry in it was left out, and the reasons are below.": "中のエントリはすべて除外されました。理由は以下のとおりです。",
-  "Everything in it is empty, so there is nothing to compare.": "中身がすべて空のため、比較できるものがありません。",
   "Inside": "中身",
   "it could not be opened": "開けませんでした",
   "it could not be opened ({code})": "開けませんでした（{code}）",

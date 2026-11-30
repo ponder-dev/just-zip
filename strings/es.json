@@ -4,12 +4,12 @@
     "machine": true,
     "model": "claude-opus-5-5",
     "date": "2026-11-30",
-    "run": 45,
+    "run": 46,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{after}, down from {before}, {percent} percent smaller": "{after}, antes {before}: un {percent} % más pequeño",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, más que los {before} de entrada: con archivos pequeños, el archivo comprimido es sobre todo su propio índice",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, más que los {before} de los propios archivos: con archivos pequeños, el archivo comprimido es sobre todo su propio índice",
   "{after}, which is no smaller: this content is already compressed": "{after}, no ocupa menos: este contenido ya está comprimido",
   "{entries} entries, and the classic record counts to {limit}": "{entries} elementos, y el registro clásico solo llega a {limit}",
   "{first} and {second}": "{first} y {second}",
@@ -49,10 +49,15 @@
     "many": "Se omitieron {n} archivos basura: {names}.",
     "other": "Se omitieron {n} archivos basura: {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-    "one": "{n} archivo de entrada: {size}",
-    "many": "{n} archivos de entrada: {size}",
-    "other": "{n} archivos de entrada: {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+    "one": "Se ha añadido {n} archivo y el archivo comprimido ocupa {size}",
+    "many": "Se han añadido {n} archivos y el archivo comprimido ocupa {size}",
+    "other": "Se han añadido {n} archivos y el archivo comprimido ocupa {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+    "one": "Se ha añadido {n} archivo. Todo lo que contiene está vacío, así que no hay nada que comparar.",
+    "many": "Se han añadido {n} archivos. Todo lo que contiene está vacío, así que no hay nada que comparar.",
+    "other": "Se han añadido {n} archivos. Todo lo que contiene está vacío, así que no hay nada que comparar."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
     "one": "{n} archivo, {size} al descomprimir, de {archive}",
@@ -156,7 +161,6 @@
   "Drop files, a folder or an archive": "Suelta archivos, una carpeta o un archivo comprimido",
   "Drop files, a folder or an archive here": "Suelta aquí archivos, una carpeta o un archivo comprimido",
   "Every entry in it was left out, and the reasons are below.": "Se omitieron todos sus elementos. Los motivos aparecen abajo.",
-  "Everything in it is empty, so there is nothing to compare.": "Todo su contenido está vacío, así que no hay nada que comparar.",
   "Inside": "Contenido",
   "it could not be opened": "no se pudo abrir",
   "it could not be opened ({code})": "no se pudo abrir ({code})",

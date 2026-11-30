@@ -7,12 +7,12 @@
       "if (percent > 0) return planWords.t('{after}, down from {before}, {percent} percent smaller', { after: humanSize(after), before: humanSize(before), percent });"
     ]
   },
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": {
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": {
     "where": [
       "src/plan.js:893"
     ],
     "context": [
-      "return planWords.t('{after}, which is more than the {before} that went in: an archive of small files is mostly its own index', { after: humanSize(after), before: humanSize(before) });"
+      "return planWords.t('{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index', { after: humanSize(after), before: humanSize(before) });"
     ]
   },
   "{after}, which is no smaller: this content is already compressed": {
@@ -81,7 +81,7 @@
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
     "where": [
-      "src/renderer/app.js:544"
+      "src/renderer/app.js:545"
     ],
     "context": [
       "detail = tn(result.files, '{n} file and {folders}, {size}.', '{n} files and {folders}, {size}.', {"
@@ -103,12 +103,20 @@
       ": tn(junk.length, '{n} file left out as junk: {names}.', '{n} files left out as junk: {names}.', { names }));"
     ]
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
     "where": [
       "src/renderer/app.js:525"
     ],
     "context": [
-      "detail = tn(result.files, '{n} file went in: {size}', '{n} files went in: {size}', { size: sizes });"
+      "? tn(result.files, '{n} file went in, and the archive is {size}', '{n} files went in, and the archive is {size}', { size: result.saving })"
+    ]
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+    "where": [
+      "src/renderer/app.js:526"
+    ],
+    "context": [
+      ": tn(result.files, '{n} file went in. Everything in it is empty, so there is nothing to compare.', '{n} files went in. Everything in it is empty, so there is nothing to compare.');"
     ]
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
@@ -121,7 +129,7 @@
   },
   "{n} folder|{n} folders": {
     "where": [
-      "src/renderer/app.js:545"
+      "src/renderer/app.js:546"
     ],
     "context": [
       "folders: tn(result.directories, '{n} folder', '{n} folders'), size: plan.humanSize(result.bytes),"
@@ -403,7 +411,7 @@
   },
   "An empty folder was made: {path}": {
     "where": [
-      "src/renderer/app.js:540"
+      "src/renderer/app.js:541"
     ],
     "context": [
       "if (result.folderMade) lines.push(t('An empty folder was made: {path}', { path: result.path }));"
@@ -443,7 +451,7 @@
   },
   "Archive made, but {n} thing was left out: {name}|Archive made, but {n} things were left out: {name}": {
     "where": [
-      "src/renderer/app.js:527"
+      "src/renderer/app.js:528"
     ],
     "context": [
       "? tn(left, 'Archive made, but {n} thing was left out: {name}', 'Archive made, but {n} things were left out: {name}', { name: result.name })"
@@ -451,7 +459,7 @@
   },
   "Archive made: {name}": {
     "where": [
-      "src/renderer/app.js:528"
+      "src/renderer/app.js:529"
     ],
     "context": [
       ": t('Archive made: {name}', { name: result.name });"
@@ -509,18 +517,10 @@
   },
   "Every entry in it was left out, and the reasons are below.": {
     "where": [
-      "src/renderer/app.js:538"
+      "src/renderer/app.js:539"
     ],
     "context": [
       "detail = left ? t('Every entry in it was left out, and the reasons are below.') : t('There was nothing in it to unpack.');"
-    ]
-  },
-  "Everything in it is empty, so there is nothing to compare.": {
-    "where": [
-      "src/renderer/app.js:524"
-    ],
-    "context": [
-      "const sizes = result.originalBytes ? result.saving : t('Everything in it is empty, so there is nothing to compare.');"
     ]
   },
   "Inside": {
@@ -707,7 +707,7 @@
   },
   "Nothing was unpacked: {name}": {
     "where": [
-      "src/renderer/app.js:537"
+      "src/renderer/app.js:538"
     ],
     "context": [
       "title = t('Nothing was unpacked: {name}', { name: result.name });"
@@ -1039,7 +1039,7 @@
   },
   "There was nothing in it to unpack.": {
     "where": [
-      "src/renderer/app.js:538"
+      "src/renderer/app.js:539"
     ],
     "context": [
       "detail = left ? t('Every entry in it was left out, and the reasons are below.') : t('There was nothing in it to unpack.');"
@@ -1227,7 +1227,7 @@
   },
   "Unpacked into {path}": {
     "where": [
-      "src/renderer/app.js:550"
+      "src/renderer/app.js:551"
     ],
     "context": [
       "where = t('Unpacked into {path}', { path: result.path });"
@@ -1235,7 +1235,7 @@
   },
   "Unpacked, but {n} thing was left out: {name}|Unpacked, but {n} things were left out: {name}": {
     "where": [
-      "src/renderer/app.js:548"
+      "src/renderer/app.js:549"
     ],
     "context": [
       "? tn(left, 'Unpacked, but {n} thing was left out: {name}', 'Unpacked, but {n} things were left out: {name}', { name: result.name })"
@@ -1243,7 +1243,7 @@
   },
   "Unpacked: {name}": {
     "where": [
-      "src/renderer/app.js:549"
+      "src/renderer/app.js:550"
     ],
     "context": [
       ": t('Unpacked: {name}', { name: result.name });"
@@ -1323,7 +1323,7 @@
   },
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": {
     "where": [
-      "src/renderer/app.js:531"
+      "src/renderer/app.js:532"
     ],
     "context": [
       "if (result.zip64) lines.push(t('Written with zip64, because it is past one of the old 4GB or 65535 entry limits.'));"

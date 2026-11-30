@@ -566,7 +566,9 @@ test('the help and describe agree that .tgz is read, and the window of exits is 
   assert.match(described.exitCodes.find((e) => e.code === 3).meaning, /make, extract and check/);
 });
 
-test('the text output names every skipped file, not the first few', () => {
+// A colon in a file name is how the files get refused here; Windows cannot hold one in a name at all
+// (it writes a hidden stream instead), so there the case cannot arise.
+test('the text output names every skipped file, not the first few', { skip: process.platform === 'win32' && 'Windows cannot hold a colon in a file name' }, () => {
   const dir = workspace();
   fs.mkdirSync(path.join(dir, 'f'));
   for (let i = 0; i < 9; i++) fs.writeFileSync(path.join(dir, 'f', `bad${i}:x.txt`), 'x');

@@ -890,7 +890,7 @@ function savingSummary(originalBytes, archiveBytes) {
   const percent = Math.round((1 - after / before) * 100);
   if (percent > 0) return planWords.t('{after}, down from {before}, {percent} percent smaller', { after: humanSize(after), before: humanSize(before), percent });
   if (before < INDEX_OVERHEAD_MATTERS) {
-    return planWords.t('{after}, which is more than the {before} that went in: an archive of small files is mostly its own index', { after: humanSize(after), before: humanSize(before) });
+    return planWords.t('{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index', { after: humanSize(after), before: humanSize(before) });
   }
   return planWords.t('{after}, which is no smaller: this content is already compressed', { after: humanSize(after) });
 }

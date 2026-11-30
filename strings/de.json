@@ -4,12 +4,12 @@
     "machine": true,
     "model": "claude-opus-5-5",
     "date": "2026-11-30",
-    "run": 45,
+    "run": 46,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{after}, down from {before}, {percent} percent smaller": "{after} statt {before}, {percent} Prozent kleiner",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, also mehr als die ursprünglichen {before}: Bei vielen kleinen Dateien besteht ein Archiv vor allem aus seinem eigenen Index",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, also mehr als die {before} der Dateien selbst: Bei kleinen Dateien besteht ein Archiv vor allem aus seinem eigenen Inhaltsverzeichnis",
   "{after}, which is no smaller: this content is already compressed": "{after}, also nicht kleiner: Dieser Inhalt ist bereits komprimiert",
   "{entries} entries, and the classic record counts to {limit}": "{entries} Einträge, und der klassische Datensatz zählt nur bis {limit}",
   "{first} and {second}": "{first} und {second}",
@@ -42,9 +42,13 @@
     "one": "{n} Datei als Datenmüll ausgelassen: {names}.",
     "other": "{n} Dateien als Datenmüll ausgelassen: {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-    "one": "{n} Datei eingepackt: {size}",
-    "other": "{n} Dateien eingepackt: {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+    "one": "{n} Datei wurde gepackt, und das Archiv hat {size}",
+    "other": "{n} Dateien wurden gepackt, und das Archiv hat {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+    "one": "{n} Datei wurde gepackt. Alles darin ist leer, es gibt also nichts zu vergleichen.",
+    "other": "{n} Dateien wurden gepackt. Alles darin ist leer, es gibt also nichts zu vergleichen."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
     "one": "{n} Datei, entpackt {size}, aus {archive}",
@@ -135,7 +139,6 @@
   "Drop files, a folder or an archive": "Dateien, einen Ordner oder ein Archiv ablegen",
   "Drop files, a folder or an archive here": "Dateien, einen Ordner oder ein Archiv hier ablegen",
   "Every entry in it was left out, and the reasons are below.": "Alle Einträge darin wurden ausgelassen, die Gründe stehen unten.",
-  "Everything in it is empty, so there is nothing to compare.": "Alles darin ist leer, daher gibt es nichts zu vergleichen.",
   "Inside": "Inhalt",
   "it could not be opened": "das Öffnen ist fehlgeschlagen",
   "it could not be opened ({code})": "das Öffnen ist fehlgeschlagen ({code})",

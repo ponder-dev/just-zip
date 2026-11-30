@@ -4,12 +4,12 @@
     "machine": true,
     "model": "claude-opus-5-5",
     "date": "2026-11-30",
-    "run": 45,
+    "run": 46,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{after}, down from {before}, {percent} percent smaller": "{after} au lieu de {before}, soit {percent} % de moins",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, soit plus que les {before} de départ : une archive de petits fichiers est surtout faite de son propre index",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, plus que les {before} des fichiers eux-mêmes : une archive de petits fichiers est surtout faite de son propre index",
   "{after}, which is no smaller: this content is already compressed": "{after}, sans gain de taille : ce contenu est déjà compressé",
   "{entries} entries, and the classic record counts to {limit}": "{entries} entrées, alors que l’enregistrement classique ne compte que jusqu’à {limit}",
   "{first} and {second}": "{first} et {second}",
@@ -49,10 +49,15 @@
     "many": "{n} fichiers parasites écartés : {names}.",
     "other": "{n} fichiers parasites écartés : {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-    "one": "{n} fichier en entrée : {size}",
-    "many": "{n} fichiers en entrée : {size}",
-    "other": "{n} fichiers en entrée : {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+    "one": "{n} fichier a été ajouté, et l’archive fait {size}",
+    "many": "{n} de fichiers ont été ajoutés, et l’archive fait {size}",
+    "other": "{n} fichiers ont été ajoutés, et l’archive fait {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+    "one": "{n} fichier a été ajouté. Tout son contenu est vide, il n’y a donc rien à comparer.",
+    "many": "{n} de fichiers ont été ajoutés. Tout leur contenu est vide, il n’y a donc rien à comparer.",
+    "other": "{n} fichiers ont été ajoutés. Tout leur contenu est vide, il n’y a donc rien à comparer."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
     "one": "{n} fichier, {size} après décompression, dans {archive}",
@@ -156,7 +161,6 @@
   "Drop files, a folder or an archive": "Déposez des fichiers, un dossier ou une archive",
   "Drop files, a folder or an archive here": "Déposez des fichiers, un dossier ou une archive ici",
   "Every entry in it was left out, and the reasons are below.": "Toutes ses entrées ont été exclues, les raisons sont indiquées ci-dessous.",
-  "Everything in it is empty, so there is nothing to compare.": "Tout son contenu est vide : il n’y a rien à comparer.",
   "Inside": "Contenu",
   "it could not be opened": "impossible de l’ouvrir",
   "it could not be opened ({code})": "impossible de l’ouvrir ({code})",

@@ -4,12 +4,12 @@
     "machine": true,
     "model": "claude-opus-5-5",
     "date": "2026-11-30",
-    "run": 45,
+    "run": 46,
     "glossary": 2,
     "note": "Machine translated, checked back by a second reading. Corrections welcome."
   },
   "{after}, down from {before}, {percent} percent smaller": "{after}, eram {before}: {percent}% menor",
-  "{after}, which is more than the {before} that went in: an archive of small files is mostly its own index": "{after}, mais que os {before} originais: um arquivo compactado com arquivos pequenos é quase todo o próprio índice",
+  "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}, mais que os {before} dos próprios arquivos: com arquivos pequenos, o arquivo compactado é quase só o seu índice",
   "{after}, which is no smaller: this content is already compressed": "{after}, sem redução: este conteúdo já está compactado",
   "{entries} entries, and the classic record counts to {limit}": "{entries} itens, e o registro clássico só conta até {limit}",
   "{first} and {second}": "{first} e {second}",
@@ -49,10 +49,15 @@
     "many": "{n} arquivos inúteis deixados de fora: {names}.",
     "other": "{n} arquivos inúteis deixados de fora: {names}."
   },
-  "{n} file went in: {size}|{n} files went in: {size}": {
-    "one": "{n} arquivo incluído: {size}",
-    "many": "{n} arquivos incluídos: {size}",
-    "other": "{n} arquivos incluídos: {size}"
+  "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
+    "one": "Foi incluído {n} arquivo, e o arquivo compactado tem {size}",
+    "many": "Foram incluídos {n} arquivos, e o arquivo compactado tem {size}",
+    "other": "Foram incluídos {n} arquivos, e o arquivo compactado tem {size}"
+  },
+  "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
+    "one": "Foi incluído {n} arquivo. Ele está vazio, então não há o que comparar.",
+    "many": "Foram incluídos {n} arquivos. Todos estão vazios, então não há o que comparar.",
+    "other": "Foram incluídos {n} arquivos. Todos estão vazios, então não há o que comparar."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
     "one": "{n} arquivo, {size} depois de descompactado, de {archive}",
@@ -156,7 +161,6 @@
   "Drop files, a folder or an archive": "Solte arquivos, uma pasta ou um arquivo compactado",
   "Drop files, a folder or an archive here": "Solte arquivos, uma pasta ou um arquivo compactado aqui",
   "Every entry in it was left out, and the reasons are below.": "Todos os itens dele ficaram de fora, e os motivos estão abaixo.",
-  "Everything in it is empty, so there is nothing to compare.": "Tudo nele está vazio, então não há o que comparar.",
   "Inside": "Conteúdo",
   "it could not be opened": "não foi possível abri-lo",
   "it could not be opened ({code})": "não foi possível abri-lo ({code})",
