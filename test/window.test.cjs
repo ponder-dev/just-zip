@@ -493,8 +493,9 @@ async function checkFit(win) {
     fs.mkdirSync(folder);
     fs.writeFileSync(path.join(folder, 'a.txt'), 'a'.repeat(5000));
     fs.writeFileSync(path.join(folder, '.DS_Store'), 'junk');
-    // Names Windows cannot take make the fullest What goes in line.
-    fs.writeFileSync(path.join(folder, 'what?.txt'), 'b');
+    // Names Windows cannot take make the fullest What goes in line (Windows
+    // itself refuses to make one, so there the line is a little shorter).
+    if (process.platform !== 'win32') fs.writeFileSync(path.join(folder, 'what?.txt'), 'b');
     await again();
     await drop([folder]);
     await landed('Fit folder');
@@ -514,6 +515,23 @@ async function checkFit(win) {
     await js(`run.reset()`);
     await wait(200);
     problems.push(...(await ended('make-folder', folder, 'make-panel', 'make-go')));
+    await again();
+
+    // Junk alone on a short window: nothing can go in, Make is greyed, and
+    // the tab that says why opens by itself, not left behind Compression.
+    const junkOnly = path.join(base, 'Junk only');
+    fs.mkdirSync(junkOnly);
+    fs.writeFileSync(path.join(junkOnly, '.DS_Store'), 'junk');
+    win.setContentSize(...sizes[1]);
+    await wait(300);
+    await drop([path.join(junkOnly, '.DS_Store')]);
+    await landed('.DS_Store');
+    await until(`document.getElementById('make-go').disabled`);
+    await wait(300);
+    const why = await js(`(() => { const r = document.getElementById('make-notes').getBoundingClientRect(); return { split: !!document.querySelector('#make-tabs [role=tab]') && document.querySelector('#make-tabs').getBoundingClientRect().height > 0, shown: r.height > 0, text: document.getElementById('make-notes').textContent }; })()`);
+    if (!why.shown) problems.push('a folder of junk alone on a short window: the reason Make is greyed is in a closed tab (' + JSON.stringify(why) + ')');
+    win.setContentSize(...sizes[0]);
+    await wait(300);
     await again();
 
     // An archive to unpack, long enough that its listing scrolls.

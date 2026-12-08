@@ -304,6 +304,10 @@ function showMake(seen) {
 
   el('make-go').disabled = !!seen.empty;
   el('make-panel').hidden = false;
+  // When nothing can go in, the reason is the only thing to read: on a short
+  // window, where the settings are tabs, it is the tab that shows (set, not
+  // reveal: the split may come a moment later, on the refit).
+  if (seen.empty) makeTabs.set('what');
   notes();
 }
 
