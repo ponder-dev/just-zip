@@ -3,8 +3,10 @@
    uses the kit's tokens. */
 
 /* The listing inside an archive can be long: it scrolls inside its box rather
-   than pushing the button off the window. */
-#open-listing { max-height: 240px; overflow-y: auto; }
+   than pushing the button off the window. On a short window it gives up height
+   (down to about five rows, at most about eight), so the tabs, the notes and the button all stay in
+   view with room to spare. */
+#open-listing { max-height: clamp(110px, calc(100vh - 522px), 220px); overflow-y: auto; }
 
 /* An entry that will not be written because it points outside the folder. */
 #open-listing .refused, #open-listing .refused > span { color: var(--bad); }
@@ -13,3 +15,10 @@
    a long one wraps instead of being cut off. */
 #open-listing li { flex-wrap: wrap; }
 #open-listing .why { flex-basis: 100%; font-size: var(--size-sm); padding-left: 26px; overflow-wrap: anywhere; }
+
+/* A short window: what a finished archive left out, and any name another system
+   will refuse, is a list of notes; it scrolls in a short box of its own so the
+   card above it and the main button stay in view. */
+@media (max-height: 700px) {
+  #done-notes { max-height: 3.4em; overflow-y: auto; }
+}

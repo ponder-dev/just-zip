@@ -134,7 +134,19 @@ Kit.footer(document.querySelector('footer'), {
   onLicences: () => api.openLicences(),
 });
 
+// The settings in tabs, one row for each panel, so none of them sits under a
+// fold (a setting nobody scrolls to might as well not exist). While both
+// panels fit in the window the row hides and they show one under the other; a
+// small window brings the tabs back.
 const runState = () => el('run').dataset.state;
+
+const makeTabs = Kit.tabs(el('make-tabs'), [['level', t('Compression')], ['what', t('What goes in')]], {
+  panels: { level: el('make-panel-level'), what: el('make-panel-what') },
+});
+const openTabs = Kit.tabs(el('open-tabs'), [['inside', t('Inside')], ['unpacking', t('Unpacking')]], {
+  panels: { inside: el('open-panel-inside'), unpacking: el('open-panel-unpacking') },
+});
+
 
 // The line above the main button is for before a run; once the button is
 // pressed the run part says what is happening instead.
@@ -178,12 +190,10 @@ function again() {
 
 // After a result the two main buttons are off: a second click would make a
 // second archive, or unpack a second copy, beside the first. Start again, or
-// choosing something else, brings them back.
+// choosing something else, brings them back. The settings stay in view.
 function lock() {
   el('make-go').disabled = true;
   el('open-go').disabled = true;
-  el('make-panel').hidden = true;
-  el('open-panel').hidden = true;
 }
 function unlock() {
   el('make-go').disabled = false;
@@ -578,7 +588,7 @@ function keepForSwitch() {
   if (!looked) return;
   const options = {};
   for (const id of OPTION_BOXES) options[id] = el(id).checked;
-  carried.set('carry', { paths: looked.paths || [looked.path], options, level: el('level').value, result: finished && !finished.cancelled ? { mode: looked.mode === 'open' ? 'open' : 'make', finished } : null });
+  carried.set('carry', { paths: looked.paths || [looked.path], options, level: el('level').value, tabs: { make: makeTabs.value(), open: openTabs.value() }, result: finished && !finished.cancelled ? { mode: looked.mode === 'open' ? 'open' : 'make', finished } : null });
 }
 
 // The choices on the make and unpack screens, which a language switch must not undo.
@@ -600,6 +610,11 @@ async function restore() {
     if (typeof carry.level === 'string' && carry.level !== el('level').value && [...el('level').options].some((o) => o.value === carry.level)) {
       el('level').value = carry.level;
       el('level').dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    // The settings tab that was open (it only matters where the tabs show).
+    if (carry.tabs && typeof carry.tabs === 'object') {
+      if (['level', 'what'].includes(carry.tabs.make)) makeTabs.set(carry.tabs.make);
+      if (['inside', 'unpacking'].includes(carry.tabs.open)) openTabs.set(carry.tabs.open);
     }
     if (carry.result && looked && !busy) {
       finished = carry.result.finished;

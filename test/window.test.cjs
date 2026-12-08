@@ -50,7 +50,7 @@ process.on('exit', () => { try { fs.rmSync(profile, { recursive: true, force: tr
 process.env.JUST_TEST_NO_WINDOW = '1';
 const main = require('../src/main.cjs');
 if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in src/kit/window.cjs)');
-const { dress } = require('../src/kit/window.cjs');
+const { dress, fitCheck } = require('../src/kit/window.cjs');
 main.registerHandlers();
 
 const ROOT = path.join(__dirname, '..');
@@ -63,6 +63,9 @@ const self = process.argv.findIndex((a) => a.endsWith('window.test.cjs'));
 // the test as its main): argv[0] is then the app itself, and a picture written
 // there would overwrite it (found on Windows and Linux, 11-24).
 const shot = self >= 0 ? process.argv.slice(self + 1).find((a) => !a.startsWith('-')) : undefined;
+// A folder for pictures of every settings tab at both sizes, when given as a
+// second plain argument (the first is the one screenshot).
+const shotsDir = self >= 0 ? process.argv.slice(self + 1).filter((a) => !a.startsWith('-'))[1] : undefined;
 const problems = [];
 
 /* === THE ONE PER-TOOL PART ===============================================
@@ -381,6 +384,168 @@ async function checkTheWindow(win) {
   }
 }
 
+
+/* --- the settings fit, as one panel or in tabs, in every state ------------------------------ */
+
+/*
+ * With a file in, every setting and the main button are in view at the size the
+ * window opens at and at its smallest height (as one plain panel where they
+ * all fit, in tabs where they do not), and the same while the run is working,
+ * done and failed. The run's card sits under the main button, wholly in view
+ * once a real run has ended, and is never a tab. Measured for a folder to zip, an archive to unpack (with a long
+ * listing, which scrolls on purpose) and a tar.
+ */
+async function checkFit(win) {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justzip-fit-')));
+  const cdp = win.webContents.debugger;
+  cdp.attach('1.3');
+  const drop = async (paths) => {
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: paths, dragOperationsMask: 1 } });
+    }
+  };
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const until = (test) => js(`(async () => { for (let i = 0; i < 300; i++) { if (${test}) return true; await new Promise((r) => setTimeout(r, 100)); } return false; })()`);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { WINDOW_OPTIONS } = main;
+  const sizes = [[WINDOW_OPTIONS.width, WINDOW_OPTIONS.height], [WINDOW_OPTIONS.width, WINDOW_OPTIONS.minHeight]];
+  const again = async () => { await js(`document.getElementById('again').click()`); await wait(100); };
+  const landed = (name) => until(`document.getElementById('start').classList.contains('landed') && document.querySelector('#start .k-file-name').textContent === ${JSON.stringify(name)}`);
+  const pictures = async (label) => {
+    if (!shotsDir) return;
+    fs.mkdirSync(shotsDir, { recursive: true });
+    const original = win.getContentSize();
+    for (const [w, h] of sizes) {
+      win.setContentSize(w, h);
+      await wait(300);
+      const ids = await js(`[...document.querySelectorAll('.k-settings-tabs [role=tab]')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.id)`);
+      // One plain panel where the tabs are hidden: one picture of it.
+      for (const id of ids.length ? ids : [null]) {
+        if (id) { await js(`document.getElementById(${JSON.stringify(id)}).click()`); await wait(200); }
+        fs.writeFileSync(path.join(shotsDir, `${label}-${w}x${h}${id ? '-' + id : '-plain'}.png`), (await win.webContents.capturePage()).toPNG());
+      }
+    }
+    win.setContentSize(...original);
+    await wait(300);
+  };
+  // The room left under the main button at each size, for the report.
+  const room = async () => {
+    const out = [];
+    for (const [w, h] of sizes) { win.setContentSize(w, h); await wait(300); out.push(h + ': ' + await roomNow()); }
+    win.setContentSize(...sizes[0]);
+    await wait(300);
+    return out.join(', ');
+  };
+  const roomNow = () => js(`(() => { const b = [...document.querySelectorAll('.btn-primary')].filter((e) => e.getBoundingClientRect().width > 0)[0]; return b ? Math.round(innerHeight - b.getBoundingClientRect().bottom) : null; })()`);
+
+  // The run part's own states, driven the way the kit's tools drive theirs.
+  const states = (mode) => [
+    ['working', mode === 'open'
+      ? `run.working({ what: 'Unpacking the archive', count: '45%', fraction: 0.45, file: 'a-long-folder-name/with/a/deeper/path/and-a-file-name.txt' })`
+      : `run.working({ what: 'Making the archive', count: '45%', fraction: 0.45, file: 'photos/holiday/IMG_0001.jpg' })`],
+    ['done', `run.done({ title: 'Archive made, but 2 things were left out: Holiday photos.zip', detail: '312 files went in, and the archive is 41.2 MB', where: 'Written to /tmp/Holiday photos.zip', reveal: true, revealLabel: 'Show me the file', tone: 'over' }); fillNotes(document.getElementById('done-notes'), ['2 left out: it is a link. alias, shortcut.', 'IMG_0002.jpg: the name has a colon, which Windows cannot take.', 'Written with zip64, because it is past one of the old limits.']); document.getElementById('done-notes').querySelectorAll('li').forEach((li) => li.classList.add('warn'))`],
+    ['failed', `run.reset(); run.failed('The folder it was writing to is gone, so the archive could not be finished.')`],
+  ];
+
+  // At the opening size a utility tool's settings are one plain panel: the row
+  // is hidden and every panel shows. The Mac must also have room to spare for
+  // Linux's larger type (the test box just has to fit).
+  const plain = async (which, panels) => {
+    const [w, h] = sizes[0];
+    win.setContentSize(w, h);
+    await wait(300);
+    const state = await js(`(() => { const row = document.getElementById('${which}-tabs'); const vis = (id) => document.getElementById(id).getBoundingClientRect().height > 0; return { rowHidden: row.hidden || row.getBoundingClientRect().height === 0, panels: ${JSON.stringify(panels)}.map(vis) }; })()`);
+    const out = [];
+    if (!state.rowHidden || state.panels.some((v) => !v)) out.push(`${which}: at ${w}x${h} the settings should be one plain panel, the tabs hidden: ${JSON.stringify(state)}`);
+    if (process.platform === 'darwin') {
+      const spare = await roomNow();
+      if (spare < 90) out.push(`${which}: only ${spare}px spare under the main button at ${w}x${h}, 90 wanted for Linux's type`);
+    }
+    return out;
+  };
+  // A real run, then the card is under the main button and wholly in view
+  // (the tool scrolled it there), with no run tab, at each size.
+  const ended = async (label, target, panel, button, folderMake) => {
+    const out = [];
+    for (const [w, h] of sizes) {
+      await again();
+      win.setContentSize(w, h);
+      await wait(300);
+      await drop([target]);
+      await landed(path.basename(target));
+      await js(`document.getElementById('${button}').click()`);
+      if (!await until(`document.getElementById('run').dataset.state === 'done'`)) { out.push(`${label} ${w}x${h}: the run did not finish`); continue; }
+      await wait(900);
+      const seen = await js(`(() => { const c = document.querySelector('#run .k-run-card, #run .k-run-done') || document.getElementById('run'); const r = c.getBoundingClientRect(); const b = document.getElementById('${button}').getBoundingClientRect(); const t = document.querySelector('#run .k-run-done-title').getBoundingClientRect(); const fine = [...document.querySelectorAll('#run button')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.getBoundingClientRect().bottom); return { runTop: Math.round(r.top), titleTop: Math.round(t.top), buttonBottom: Math.round(b.bottom), lowest: Math.round(Math.max(...fine, r.bottom)), view: innerHeight, tab: !!document.querySelector('[data-value="k-run"], [id$="-k-run"]') }; })()`);
+      if (seen.tab) out.push(`${label} ${w}x${h}: the run is a tab`);
+      if (seen.runTop < seen.buttonBottom - 1) out.push(`${label} ${w}x${h}: the done card is not under the main button: ${JSON.stringify(seen)}`);
+      if (seen.titleTop < 0 || seen.lowest > seen.view + 1) out.push(`${label} ${w}x${h}: the done card is not wholly in view: ${JSON.stringify(seen)}`);
+      out.push(...(await fitCheck(win, [[w, h]])).map((p) => `${label} done: ${p}`));
+      if (shotsDir) { fs.mkdirSync(shotsDir, { recursive: true }); fs.writeFileSync(path.join(shotsDir, `${label}-done-${w}x${h}.png`), (await win.webContents.capturePage()).toPNG()); }
+    }
+    win.setContentSize(...sizes[0]);
+    await wait(300);
+    return out;
+  };
+
+  try {
+    const folder = path.join(base, 'Fit folder');
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, 'a.txt'), 'a'.repeat(5000));
+    fs.writeFileSync(path.join(folder, '.DS_Store'), 'junk');
+    // Names Windows cannot take make the fullest What goes in line.
+    fs.writeFileSync(path.join(folder, 'what?.txt'), 'b');
+    await again();
+    await drop([folder]);
+    await landed('Fit folder');
+    const makeTabs = await js(`[...document.querySelectorAll('#make-tabs [role=tab]')].map((b) => b.dataset.value).join()`);
+    if (makeTabs !== 'level,what') problems.push('the make settings should be two tabs, level and what: ' + makeTabs);
+    problems.push(...(await plain('make', ['make-panel-level', 'make-panel-what'])));
+    problems.push(...(await fitCheck(win, sizes)).map((p) => 'make: ' + p));
+    console.log('room under Make the archive (window height: px): ' + (await room()));
+    await pictures('make');
+    for (const [state, code] of states('make')) {
+      await js(`(() => { ${code} })()`);
+      await wait(200);
+      if (await js(`!!document.querySelector('[data-value="k-run"], [id$="-k-run"]')`)) problems.push(`make ${state}: the run should not be a tab`);
+      problems.push(...(await fitCheck(win, sizes)).map((p) => `make ${state}: ${p}`));
+      await pictures('make-' + state);
+    }
+    await js(`run.reset()`);
+    await wait(200);
+    problems.push(...(await ended('make-folder', folder, 'make-panel', 'make-go')));
+    await again();
+
+    // An archive to unpack, long enough that its listing scrolls.
+    const entries = Array.from({ length: 40 }, (_, i) => ({ name: `docs/part-${i + 1}.txt`, data: 'x'.repeat(100 + i) }));
+    miniZip(path.join(base, 'Fit archive.zip'), entries);
+    await drop([path.join(base, 'Fit archive.zip')]);
+    await landed('Fit archive.zip');
+    const openTabs = await js(`[...document.querySelectorAll('#open-tabs [role=tab]')].map((b) => b.dataset.value).join()`);
+    if (openTabs !== 'inside,unpacking') problems.push('the unpack settings should be two tabs, inside and unpacking: ' + openTabs);
+    problems.push(...(await plain('open', ['open-panel-inside', 'open-panel-unpacking'])));
+    problems.push(...(await fitCheck(win, sizes)).map((p) => 'open: ' + p));
+    console.log('room under Unpack it (window height: px): ' + (await room()));
+    await pictures('open');
+    for (const [state, code] of states('open')) {
+      await js(`(() => { ${code} })()`);
+      await wait(200);
+      if (await js(`!!document.querySelector('[data-value="k-run"], [id$="-k-run"]')`)) problems.push(`open ${state}: the run should not be a tab`);
+      problems.push(...(await fitCheck(win, sizes)).map((p) => `open ${state}: ${p}`));
+      await pictures('open-' + state);
+    }
+    await js(`run.reset()`);
+    await wait(200);
+    problems.push(...(await ended('unpack', path.join(base, 'Fit archive.zip'), 'open-panel', 'open-go')));
+    await again();
+  } catch (err) {
+    problems.push('measuring the fit: ' + (err && err.stack || err));
+  } finally {
+    try { cdp.detach(); } catch (e) { /* already detached */ }
+    removeQuietly(base);
+  }
+}
+
 /* --- the done screens, the open screen's marks, and the messages ----------- */
 
 // A zip written by hand, for the files the tool itself will never write: an
@@ -465,7 +630,7 @@ async function checkDoneScreens(win) {
     const locked = await card();
     if (!/^Nothing was unpacked/.test(locked.title)) problems.push('an unpack that wrote nothing should say so in its title: ' + locked.title);
     if (locked.reveal || locked.where) problems.push('an unpack that wrote nothing should offer no folder: ' + JSON.stringify(locked));
-    if (locked.makeGo || locked.openGo || locked.makePanel || locked.openPanel) problems.push('after a result the Make and Unpack buttons must not stay live: ' + JSON.stringify(locked));
+    if (locked.makeGo || locked.openGo) problems.push('after a result the Make and Unpack buttons must not stay live: ' + JSON.stringify(locked));
     if (!locked.notes.some((n) => /a\.txt/.test(n))) problems.push('the left out entries are not named: ' + locked.notes.join(' | '));
     if (fs.existsSync(path.join(base, 'locked'))) problems.push('an unpack that wrote nothing left an empty folder behind');
     await again();
@@ -502,7 +667,7 @@ async function checkDoneScreens(win) {
       const made = await card();
       if (!/^Archive made, but 1 thing was left out: mixed\.zip$/.test(made.title)) problems.push('a partly made archive should say so in its title: ' + made.title);
       if (!/^1 file went in/.test(made.detail)) problems.push('the make done screen should say how many files went in: ' + made.detail);
-      if (made.makeGo || made.makePanel) problems.push('Make must not be live after the archive is made: ' + JSON.stringify(made));
+      if (made.makeGo) problems.push('Make must not be live after the archive is made: ' + JSON.stringify(made));
       if (rough.test(made.notes.join(' '))) problems.push('raw system text in the left out notes: ' + made.notes.join(' | '));
       fs.chmodSync(path.join(mixed, 'secret.txt'), 0o600);
       await again();
@@ -827,6 +992,7 @@ app.whenReady().then(async () => {
 
   await checkTheWindow(win);
   await checkDoneScreens(win);
+  await checkFit(win);
   await checkLanguageSwitch(win);
 
   if (shot) fs.writeFileSync(shot, (await win.webContents.capturePage()).toPNG());

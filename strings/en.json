@@ -81,7 +81,7 @@
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
     "where": [
-      "src/renderer/app.js:545"
+      "src/renderer/app.js:555"
     ],
     "context": [
       "detail = tn(result.files, '{n} file and {folders}, {size}.', '{n} files and {folders}, {size}.', {"
@@ -89,7 +89,7 @@
   },
   "{n} file left out as junk: {names} and more.|{n} files left out as junk: {names} and more.": {
     "where": [
-      "src/renderer/app.js:282"
+      "src/renderer/app.js:292"
     ],
     "context": [
       "? tn(junk.length, '{n} file left out as junk: {names} and more.', '{n} files left out as junk: {names} and more.', { names })"
@@ -97,7 +97,7 @@
   },
   "{n} file left out as junk: {names}.|{n} files left out as junk: {names}.": {
     "where": [
-      "src/renderer/app.js:283"
+      "src/renderer/app.js:293"
     ],
     "context": [
       ": tn(junk.length, '{n} file left out as junk: {names}.', '{n} files left out as junk: {names}.', { names }));"
@@ -105,7 +105,7 @@
   },
   "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
     "where": [
-      "src/renderer/app.js:525"
+      "src/renderer/app.js:535"
     ],
     "context": [
       "? tn(result.files, '{n} file went in, and the archive is {size}', '{n} files went in, and the archive is {size}', { size: result.saving })"
@@ -113,7 +113,7 @@
   },
   "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
     "where": [
-      "src/renderer/app.js:526"
+      "src/renderer/app.js:536"
     ],
     "context": [
       ": tn(result.files, '{n} file went in. Everything in it is empty, so there is nothing to compare.', '{n} files went in. Everything in it is empty, so there is nothing to compare.');"
@@ -121,7 +121,7 @@
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
     "where": [
-      "src/renderer/app.js:334"
+      "src/renderer/app.js:344"
     ],
     "context": [
       "facts: tn(seen.files, '{n} file, {size} once unpacked, from {archive}', '{n} files, {size} once unpacked, from {archive}', {"
@@ -129,7 +129,7 @@
   },
   "{n} folder|{n} folders": {
     "where": [
-      "src/renderer/app.js:546"
+      "src/renderer/app.js:556"
     ],
     "context": [
       "folders: tn(result.directories, '{n} folder', '{n} folders'), size: plan.humanSize(result.bytes),"
@@ -153,7 +153,7 @@
   },
   "{n} left out: {detail}. {names} and more.|{n} left out: {detail}. {names} and more.": {
     "where": [
-      "src/renderer/app.js:483"
+      "src/renderer/app.js:493"
     ],
     "context": [
       "? tn(items.length, '{n} left out: {detail}. {names} and more.', '{n} left out: {detail}. {names} and more.', { detail, names })"
@@ -161,7 +161,7 @@
   },
   "{n} left out: {detail}. {names}.|{n} left out: {detail}. {names}.": {
     "where": [
-      "src/renderer/app.js:484"
+      "src/renderer/app.js:494"
     ],
     "context": [
       ": tn(items.length, '{n} left out: {detail}. {names}.', '{n} left out: {detail}. {names}.', { detail, names }));"
@@ -169,7 +169,7 @@
   },
   "{n} link is left out, and what it points at is not pulled in.|{n} links are left out, and what they point at is not pulled in.": {
     "where": [
-      "src/renderer/app.js:286"
+      "src/renderer/app.js:296"
     ],
     "context": [
       "if (links.length) lines.push(tn(links.length, '{n} link is left out, and what it points at is not pulled in.', '{n} links are left out, and what they point at is not pulled in.'));"
@@ -217,7 +217,7 @@
   },
   "{n} will be left out: {detail}. {names} and more.|{n} will be left out: {detail}. {names} and more.": {
     "where": [
-      "src/renderer/app.js:479"
+      "src/renderer/app.js:489"
     ],
     "context": [
       "? tn(items.length, '{n} will be left out: {detail}. {names} and more.', '{n} will be left out: {detail}. {names} and more.', { detail, names })"
@@ -225,7 +225,7 @@
   },
   "{n} will be left out: {detail}. {names}.|{n} will be left out: {detail}. {names}.": {
     "where": [
-      "src/renderer/app.js:480"
+      "src/renderer/app.js:490"
     ],
     "context": [
       ": tn(items.length, '{n} will be left out: {detail}. {names}.', '{n} will be left out: {detail}. {names}.', { detail, names }));"
@@ -353,8 +353,8 @@
   },
   "{name}: {detail}.": {
     "where": [
-      "src/renderer/app.js:290",
-      "src/renderer/app.js:505"
+      "src/renderer/app.js:300",
+      "src/renderer/app.js:515"
     ],
     "context": [
       "for (const warning of seen.warnings.slice(0, 4)) lines.push(t('{name}: {detail}.', { name: warning.name, detail: warning.detail }));",
@@ -379,7 +379,7 @@
   },
   "a link": {
     "where": [
-      "src/renderer/app.js:494"
+      "src/renderer/app.js:504"
     ],
     "context": [
       "link: t('a link'),"
@@ -387,7 +387,7 @@
   },
   "a special entry": {
     "where": [
-      "src/renderer/app.js:495"
+      "src/renderer/app.js:505"
     ],
     "context": [
       "special: t('a special entry'),"
@@ -395,7 +395,7 @@
   },
   "A tar has no index, so it is read through once before the first file comes out.": {
     "where": [
-      "src/renderer/app.js:389"
+      "src/renderer/app.js:399"
     ],
     "context": [
       "begin(t('Unpacking the archive'), looked.kind === 'zip' ? '' : t('A tar has no index, so it is read through once before the first file comes out.'));"
@@ -411,7 +411,7 @@
   },
   "An empty folder was made: {path}": {
     "where": [
-      "src/renderer/app.js:541"
+      "src/renderer/app.js:551"
     ],
     "context": [
       "if (result.folderMade) lines.push(t('An empty folder was made: {path}', { path: result.path }));"
@@ -419,7 +419,7 @@
   },
   "And {n} more file not listed here. Unpacking takes it too.|And {n} more files not listed here. Unpacking takes them all.": {
     "where": [
-      "src/renderer/app.js:369"
+      "src/renderer/app.js:379"
     ],
     "context": [
       "more.textContent = tn(seen.truncated, 'And {n} more file not listed here. Unpacking takes it too.', 'And {n} more files not listed here. Unpacking takes them all.');"
@@ -427,7 +427,7 @@
   },
   "And {n} more name like that.|And {n} more names like that.": {
     "where": [
-      "src/renderer/app.js:291"
+      "src/renderer/app.js:301"
     ],
     "context": [
       "if (seen.warnings.length > 4) lines.push(tn(seen.warnings.length - 4, 'And {n} more name like that.', 'And {n} more names like that.'));"
@@ -451,7 +451,7 @@
   },
   "Archive made, but {n} thing was left out: {name}|Archive made, but {n} things were left out: {name}": {
     "where": [
-      "src/renderer/app.js:528"
+      "src/renderer/app.js:538"
     ],
     "context": [
       "? tn(left, 'Archive made, but {n} thing was left out: {name}', 'Archive made, but {n} things were left out: {name}', { name: result.name })"
@@ -459,7 +459,7 @@
   },
   "Archive made: {name}": {
     "where": [
-      "src/renderer/app.js:529"
+      "src/renderer/app.js:539"
     ],
     "context": [
       ": t('Archive made: {name}', { name: result.name });"
@@ -475,7 +475,7 @@
   },
   "cannot be read": {
     "where": [
-      "src/renderer/app.js:498"
+      "src/renderer/app.js:508"
     ],
     "context": [
       "method: t('cannot be read'),"
@@ -483,9 +483,11 @@
   },
   "Compression": {
     "where": [
-      "src/renderer/index.html:42"
+      "src/renderer/app.js:143",
+      "src/renderer/index.html:44"
     ],
     "context": [
+      "const makeTabs = Kit.tabs(el('make-tabs'), [['level', t('Compression')], ['what', t('What goes in')]], {",
       "<label for=\"level\" data-t>Compression</label>"
     ]
   },
@@ -500,7 +502,7 @@
   "Drop files, a folder or an archive": {
     "where": [
       "src/renderer/app.js:115",
-      "src/renderer/app.js:438"
+      "src/renderer/app.js:448"
     ],
     "context": [
       "say: t('Drop files, a folder or an archive'),",
@@ -517,7 +519,7 @@
   },
   "Every entry in it was left out, and the reasons are below.": {
     "where": [
-      "src/renderer/app.js:539"
+      "src/renderer/app.js:549"
     ],
     "context": [
       "detail = left ? t('Every entry in it was left out, and the reasons are below.') : t('There was nothing in it to unpack.');"
@@ -525,10 +527,10 @@
   },
   "Inside": {
     "where": [
-      "src/renderer/index.html:62"
+      "src/renderer/app.js:146"
     ],
     "context": [
-      "<h3 class=\"k-label\" id=\"group-inside\" data-t>Inside</h3>"
+      "const openTabs = Kit.tabs(el('open-tabs'), [['inside', t('Inside')], ['unpacking', t('Unpacking')]], {"
     ]
   },
   "it could not be opened": {
@@ -589,7 +591,7 @@
   },
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": {
     "where": [
-      "src/renderer/app.js:378"
+      "src/renderer/app.js:388"
     ],
     "context": [
       "el('open-destination').textContent = t('It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.', { name: seen.destination });"
@@ -597,7 +599,7 @@
   },
   "It will be written beside them as {name}.": {
     "where": [
-      "src/renderer/app.js:144"
+      "src/renderer/app.js:156"
     ],
     "context": [
       "? t('It will be written beside them as {name}.', { name: looked.destination }) : '';"
@@ -605,8 +607,8 @@
   },
   "Keep .DS_Store, __MACOSX and the rest": {
     "where": [
-      "src/renderer/index.html:48",
-      "src/renderer/index.html:67"
+      "src/renderer/index.html:51",
+      "src/renderer/index.html:72"
     ],
     "context": [
       "<label class=\"k-check\"><input type=\"checkbox\" id=\"keep-junk\"> <span data-t>Keep .DS_Store, __MACOSX and the rest</span></label>",
@@ -627,7 +629,7 @@
   },
   "left out": {
     "where": [
-      "src/renderer/app.js:499"
+      "src/renderer/app.js:509"
     ],
     "context": [
       "}[reason] || t('left out');"
@@ -635,7 +637,7 @@
   },
   "Light, quick": {
     "where": [
-      "src/renderer/app.js:241"
+      "src/renderer/app.js:251"
     ],
     "context": [
       "fast: t('Light, quick'),"
@@ -659,7 +661,7 @@
   },
   "Make the archive": {
     "where": [
-      "src/renderer/index.html:54"
+      "src/renderer/index.html:57"
     ],
     "context": [
       "<button type=\"button\" class=\"btn btn-primary btn-wide k-action\" id=\"make-go\" data-t>Make the archive</button>"
@@ -667,7 +669,7 @@
   },
   "Making the archive": {
     "where": [
-      "src/renderer/app.js:302"
+      "src/renderer/app.js:312"
     ],
     "context": [
       "begin(t('Making the archive'));"
@@ -675,7 +677,7 @@
   },
   "No compression, fastest": {
     "where": [
-      "src/renderer/app.js:240"
+      "src/renderer/app.js:250"
     ],
     "context": [
       "store: t('No compression, fastest'),"
@@ -683,7 +685,7 @@
   },
   "Normal": {
     "where": [
-      "src/renderer/app.js:242"
+      "src/renderer/app.js:252"
     ],
     "context": [
       "normal: t('Normal'),"
@@ -691,7 +693,7 @@
   },
   "Nothing here can be put in an archive.": {
     "where": [
-      "src/renderer/app.js:292"
+      "src/renderer/app.js:302"
     ],
     "context": [
       "if (seen.empty) lines.push(t('Nothing here can be put in an archive.'));"
@@ -707,7 +709,7 @@
   },
   "Nothing was unpacked: {name}": {
     "where": [
-      "src/renderer/app.js:538"
+      "src/renderer/app.js:548"
     ],
     "context": [
       "title = t('Nothing was unpacked: {name}', { name: result.name });"
@@ -747,7 +749,7 @@
   },
   "password protected": {
     "where": [
-      "src/renderer/app.js:493"
+      "src/renderer/app.js:503"
     ],
     "context": [
       "encrypted: t('password protected'),"
@@ -755,7 +757,7 @@
   },
   "refused": {
     "where": [
-      "src/renderer/app.js:497"
+      "src/renderer/app.js:507"
     ],
     "context": [
       "unsafe: t('refused'),"
@@ -763,7 +765,7 @@
   },
   "Rename anything Windows cannot take": {
     "where": [
-      "src/renderer/index.html:49"
+      "src/renderer/index.html:52"
     ],
     "context": [
       "<label class=\"k-check\"><input type=\"checkbox\" id=\"portable\"> <span data-t>Rename anything Windows cannot take</span></label>"
@@ -779,7 +781,7 @@
   },
   "same name as another entry": {
     "where": [
-      "src/renderer/app.js:496"
+      "src/renderer/app.js:506"
     ],
     "context": [
       "duplicate: t('same name as another entry'),"
@@ -795,7 +797,7 @@
   },
   "Smallest, slowest": {
     "where": [
-      "src/renderer/app.js:243"
+      "src/renderer/app.js:253"
     ],
     "context": [
       "small: t('Smallest, slowest'),"
@@ -1039,7 +1041,7 @@
   },
   "There was nothing in it to unpack.": {
     "where": [
-      "src/renderer/app.js:539"
+      "src/renderer/app.js:549"
     ],
     "context": [
       "detail = left ? t('Every entry in it was left out, and the reasons are below.') : t('There was nothing in it to unpack.');"
@@ -1219,7 +1221,7 @@
   },
   "Unpack it": {
     "where": [
-      "src/renderer/index.html:71"
+      "src/renderer/index.html:76"
     ],
     "context": [
       "<button type=\"button\" class=\"btn btn-primary btn-wide k-action\" id=\"open-go\" data-t>Unpack it</button>"
@@ -1227,7 +1229,7 @@
   },
   "Unpacked into {path}": {
     "where": [
-      "src/renderer/app.js:551"
+      "src/renderer/app.js:561"
     ],
     "context": [
       "where = t('Unpacked into {path}', { path: result.path });"
@@ -1235,7 +1237,7 @@
   },
   "Unpacked, but {n} thing was left out: {name}|Unpacked, but {n} things were left out: {name}": {
     "where": [
-      "src/renderer/app.js:549"
+      "src/renderer/app.js:559"
     ],
     "context": [
       "? tn(left, 'Unpacked, but {n} thing was left out: {name}', 'Unpacked, but {n} things were left out: {name}', { name: result.name })"
@@ -1243,7 +1245,7 @@
   },
   "Unpacked: {name}": {
     "where": [
-      "src/renderer/app.js:550"
+      "src/renderer/app.js:560"
     ],
     "context": [
       ": t('Unpacked: {name}', { name: result.name });"
@@ -1251,15 +1253,15 @@
   },
   "Unpacking": {
     "where": [
-      "src/renderer/index.html:66"
+      "src/renderer/app.js:146"
     ],
     "context": [
-      "<h3 class=\"k-label\" id=\"group-unpacking\" data-t>Unpacking</h3>"
+      "const openTabs = Kit.tabs(el('open-tabs'), [['inside', t('Inside')], ['unpacking', t('Unpacking')]], {"
     ]
   },
   "Unpacking the archive": {
     "where": [
-      "src/renderer/app.js:389"
+      "src/renderer/app.js:399"
     ],
     "context": [
       "begin(t('Unpacking the archive'), looked.kind === 'zip' ? '' : t('A tar has no index, so it is read through once before the first file comes out.'));"
@@ -1267,7 +1269,7 @@
   },
   "Video, JPEG and PNG pictures and anything else already packed are stored as they are, whatever this says. Compressing them again costs minutes and saves nothing.": {
     "where": [
-      "src/renderer/index.html:44"
+      "src/renderer/index.html:46"
     ],
     "context": [
       "<p class=\"hint\" data-t>Video, JPEG and PNG pictures and anything else already packed are stored as they are, whatever this says. Compressing them again costs minutes and saves nothing.</p>"
@@ -1275,10 +1277,10 @@
   },
   "What goes in": {
     "where": [
-      "src/renderer/index.html:47"
+      "src/renderer/app.js:143"
     ],
     "context": [
-      "<h3 class=\"k-label\" id=\"group-what-goes-in\" data-t>What goes in</h3>"
+      "const makeTabs = Kit.tabs(el('make-tabs'), [['level', t('Compression')], ['what', t('What goes in')]], {"
     ]
   },
   "What should go in the archive (several at once is fine)": {
@@ -1323,7 +1325,7 @@
   },
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": {
     "where": [
-      "src/renderer/app.js:532"
+      "src/renderer/app.js:542"
     ],
     "context": [
       "if (result.zip64) lines.push(t('Written with zip64, because it is past one of the old 4GB or 65535 entry limits.'));"
@@ -1347,7 +1349,7 @@
   },
   "Zipping will not make this much smaller. Just Fits shrinks a video or picture to fit a size limit.": {
     "where": [
-      "src/renderer/app.js:266"
+      "src/renderer/app.js:276"
     ],
     "context": [
       "familyHint.show('justfits', t('Zipping will not make this much smaller. Just Fits shrinks a video or picture to fit a size limit.'));"

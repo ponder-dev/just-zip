@@ -37,14 +37,17 @@
       <div id="make-panel" hidden>
         <!-- A sibling tool that does this better, when there is one (Kit.hint). -->
         <p id="family-hint"></p>
-        <section class="k-section">
+        <!-- The settings in tabs (Kit.tabs in app.js), so none of them sits under a fold. -->
+        <div id="make-tabs" class="k-settings-tabs"></div>
+        <section class="k-section" id="make-panel-level">
           <div class="k-field">
             <label for="level" data-t>Compression</label>
             <select id="level"></select>
             <p class="hint" data-t>Video, JPEG and PNG pictures and anything else already packed are stored as they are, whatever this says. Compressing them again costs minutes and saves nothing.</p>
           </div>
-          <div class="k-field" role="group" aria-labelledby="group-what-goes-in">
-            <h3 class="k-label" id="group-what-goes-in" data-t>What goes in</h3>
+        </section>
+        <section class="k-section" id="make-panel-what" hidden>
+          <div class="k-field" role="group" aria-labelledby="make-tabs-what">
             <label class="k-check"><input type="checkbox" id="keep-junk"> <span data-t>Keep .DS_Store, __MACOSX and the rest</span></label>
             <label class="k-check"><input type="checkbox" id="portable"> <span data-t>Rename anything Windows cannot take</span></label>
             <p class="hint" id="make-notes"></p>
@@ -57,13 +60,15 @@
       <!-- Taking things out -->
       <div id="open-panel" hidden>
         <ul class="k-notes" id="open-notes"></ul>
-        <section class="k-section">
-          <div class="k-field" role="group" aria-labelledby="group-inside">
-            <h3 class="k-label" id="group-inside" data-t>Inside</h3>
-            <ul class="k-list mono" id="open-listing" aria-labelledby="group-inside"></ul>
+        <div id="open-tabs" class="k-settings-tabs"></div>
+        <section class="k-section" id="open-panel-inside">
+          <div class="k-field">
+            <!-- A list of content, meant to scroll when an archive is long. -->
+            <ul class="k-list mono" id="open-listing" aria-labelledby="open-tabs-inside" data-k-scrolls></ul>
           </div>
-          <div class="k-field" role="group" aria-labelledby="group-unpacking">
-            <h3 class="k-label" id="group-unpacking" data-t>Unpacking</h3>
+        </section>
+        <section class="k-section" id="open-panel-unpacking" hidden>
+          <div class="k-field" role="group" aria-labelledby="open-tabs-unpacking">
             <label class="k-check"><input type="checkbox" id="keep-junk-out"> <span data-t>Keep .DS_Store, __MACOSX and the rest</span></label>
             <p class="hint" id="open-destination"></p>
           </div>
@@ -76,7 +81,7 @@
 
       <!-- Working, done and failed, from the kit (Kit.run in app.js). -->
       <div id="run"></div>
-      <ul class="k-notes" id="done-notes"></ul>
+      <ul class="k-notes" id="done-notes" data-k-scrolls></ul>
     </div>
   </div>
 </main>
