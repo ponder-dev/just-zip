@@ -915,7 +915,7 @@
   "Zipping will not make this much smaller. Just Fits shrinks a video or picture to fit a size limit.": "Compactar não vai deixar isto muito menor. O Just Fits reduz um vídeo ou uma imagem para caber em um limite de tamanho."
  },
  "fr": {
-  "\"{format}\" is not a format this can write.": "Just Caption ne sait pas écrire au format « {format} ».",
+  "\"{format}\" is not a format this can write.": "« {format} » n'est pas un format que cette app peut écrire.",
   "{done} of {total}": "{done} sur {total}",
   "{n} file, {size}|{n} files, {size}": {
    "one": "{n} fichier, {size}",
