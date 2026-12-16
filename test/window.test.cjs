@@ -808,7 +808,9 @@ async function checkLanguageSwitch(win) {
     const where = await js(`document.querySelector('#run .k-run-done-where').textContent`);
     await pick('de');
     await until(`document.documentElement.lang === 'de'`);
-    await until(`!!document.querySelector('#run .k-run-done-where')`);
+    // The switch reloads the window, which puts the result back once it has looked at the files
+    // again; the line exists while idle too, so wait for the done state itself.
+    await until(`document.getElementById('run').dataset.state === 'done' && !!(document.querySelector('#run .k-run-done-where') || {}).textContent`);
     const kept = await js(`(() => ({ state: document.getElementById('run').dataset.state, where: (document.querySelector('#run .k-run-done-where') || {}).textContent, reveal: document.getElementById('reveal').textContent }))()`);
     if (kept.state !== 'done' || !kept.where || !kept.where.includes(path.join(base, 'note.zip'))) {
       problems.push('switching language on the done screen dropped where the archive went: ' + JSON.stringify(kept) + ' (was ' + where + ')');
