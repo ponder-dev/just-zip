@@ -143,7 +143,6 @@ the engine takes about that filename are the same function.
 ```sh
 npm test              # the decisions, real archives, the refusals, the CLI and its contract
 npm run test:window   # boots the real window offscreen
-npm run test:all      # both
 ```
 
 `test/contract.test.cjs` holds the command line to the family's contract:
