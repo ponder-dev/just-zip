@@ -84,6 +84,8 @@ const BRIDGE = [
   // The window's language (the kit's, kit/lang.cjs): main follows it, and a
   // wrong translation opens the tool's own issue page.
   'language', 'translationMistake', 'openSibling', 'reloadWindow',
+  // Your turn in a flow (the kit's, kit/turn.cjs): an object of three functions.
+  'turn',
 ];
 // Not functions: the version (for the start screen) and whether this platform
 // needs a Choose a folder button of its own.
@@ -767,6 +769,122 @@ async function checkDoneScreens(win) {
  * window instead. A person who has just finished something and switches
  * language also must not lose where it went.
  */
+/* --- your turn in a flow (CONTRACT.md section 13) ------------------------ */
+
+/*
+ * The belt opens the window with --belt-turn <handoff.json>. Drives the real
+ * window the way a flow does: a handoff that is not understood leaves the
+ * start screen alone; a good one loads the files as if dropped and shows the
+ * bar; the archive, or the folder an archive unpacks into, lands in the flow's
+ * folder with nothing beside the originals; Done writes the done file (whole,
+ * outputs only in the folder) and Skip writes skipped.
+ */
+async function checkYourTurn(win) {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justzip-turn-')));
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (code, ms = 20000) => { for (let n = 0; n < ms / 100; n++) { try { if (await js(code)) return true; } catch (e) { /* between loads */ } await wait(100); } return false; };
+  const belt = main.turn();
+  const run = path.join(root, 'run');
+  const inDir = path.join(root, 'in');
+  const handoff = (n, files, extra = {}) => {
+    const work = path.join(run, `turn-${n}`);
+    fs.mkdirSync(work, { recursive: true });
+    const h = { schema: 'ponderdev.turn/1', flow: 'Hand over', step: n, of: 3, tool: 'justzip', files, address: null, args: [],
+      workDir: work, done: path.join(run, `turn-${n}.done.json`), rest: [{ tool: 'justsort', mode: 'auto' }], ...extra };
+    const file = path.join(run, `turn-${n}.json`);
+    fs.writeFileSync(file, JSON.stringify(h));
+    return { h, file };
+  };
+  const bar = () => js(`(() => { const b = document.querySelector('.k-turn'); if (!b || b.hidden) return null;
+    return { where: b.querySelector('.k-turn-where').textContent, next: b.querySelector('.k-turn-next').textContent,
+      done: b.querySelector('.k-turn-done').disabled, actions: !b.querySelector('.k-turn-actions').hidden,
+      high: Math.round(b.getBoundingClientRect().height) }; })()`);
+  const open = async () => { await win.loadFile(path.join(RENDERER, 'index.html')); await wait(700); };
+  const landed = () => until(`document.getElementById('start').classList.contains('landed')`);
+  const finish = async (h, label) => {
+    await js(`document.querySelector('.k-turn-done').click()`);
+    await until(`/carries on/.test(document.querySelector('.k-turn-next').textContent)`);
+    if (!fs.existsSync(h.done)) { problems.push(`turn: Done wrote no done file (${label})`); return null; }
+    return JSON.parse(fs.readFileSync(h.done, 'utf8'));
+  };
+  try {
+    fs.mkdirSync(path.join(inDir, 'Notes'), { recursive: true });
+    fs.writeFileSync(path.join(inDir, 'Notes', 'a.txt'), 'first');
+    fs.writeFileSync(path.join(inDir, 'b.txt'), 'second');
+    miniZip(path.join(inDir, 'Parcel.zip'), [{ name: 'inside/one.txt', data: 'one' }, { name: 'inside/two.txt', data: 'two' }]);
+    const original = fs.readdirSync(inDir).sort().join();
+    const files = [path.join(inDir, 'Notes'), path.join(inDir, 'b.txt')];
+
+    // 1. A handoff that is not understood: the app starts as it always did.
+    const bad = handoff(1, files, { schema: 'ponderdev.turn/9' });
+    if (belt.take(['app', '--belt-turn', bad.file])) problems.push('turn: a handoff with another schema was taken');
+    if (belt.take(['app', '--belt-turn', path.join(run, 'nothing.json')])) problems.push('turn: a handoff that is not there was taken');
+    if (belt.take(['app', '--belt-turn'])) problems.push('turn: a flag with no file was taken');
+    await open();
+    if (await bar()) problems.push('turn: a handoff that was not understood still showed the bar');
+    if (!(await js(`!document.getElementById('start').classList.contains('landed')`))) problems.push('turn: a handoff that was not understood did not leave the start screen');
+    if (belt.outputFor('x.zip')) problems.push('turn: a handoff that was not understood still offered a folder');
+
+    // 2. Files to put in an archive: loaded as if dropped, the archive lands in the flow's folder.
+    const a = handoff(2, files);
+    if (!belt.take(['app', '--belt-turn', a.file])) problems.push('turn: a good handoff was refused');
+    await open();
+    if (!(await landed())) problems.push('turn: the handed files did not load');
+    let b = await bar();
+    if (!b || b.where !== 'Step 2 of 3 in Hand over' || !/^Next: Just Sort/.test(b.next)) problems.push('turn: the bar says ' + JSON.stringify(b));
+    if (b && (!b.done || !b.actions)) problems.push('turn: Done was awake before there was a result: ' + JSON.stringify(b));
+    if (b && b.high > 40) problems.push('turn: the bar is ' + b.high + ' pixels tall, it should be one slim strip');
+    {
+      const { WINDOW_OPTIONS } = main;
+      const sizes = [[WINDOW_OPTIONS.width, WINDOW_OPTIONS.height], [WINDOW_OPTIONS.minWidth, WINDOW_OPTIONS.minHeight]];
+      for (const p of await fitCheck(win, sizes)) problems.push(`fit in a flow: ${p}`);
+    }
+    await js(`document.getElementById('make-go').click()`);
+    if (!(await until(`document.getElementById('run').dataset.state === 'done'`))) problems.push('turn: the archive was not made');
+    const made = fs.readdirSync(a.h.workDir);
+    if (made.length !== 1 || !/\.zip$/.test(made[0])) problems.push('turn: the flow\'s folder holds ' + JSON.stringify(made));
+    if (fs.readdirSync(inDir).sort().join() !== original) problems.push('turn: something was written beside the originals: ' + fs.readdirSync(inDir).join());
+    b = await bar();
+    if (!b || b.done) problems.push('turn: Done did not wake up after the archive: ' + JSON.stringify(b));
+    if (fs.existsSync(a.h.done)) problems.push('turn: the done file was written before Done was pressed');
+    const o = await finish(a.h, 'make');
+    if (o && (o.schema !== 'ponderdev.turn-done/1' || o.status !== 'done' || o.outputs.length !== 1 || o.outputs[0] !== path.join(a.h.workDir, made[0]))) problems.push('turn: the done file says ' + JSON.stringify(o));
+    if (fs.readdirSync(run).some((f) => f.endsWith('.tmp'))) problems.push('turn: a .tmp file was left by the done file');
+    if (belt.active) problems.push('turn: the turn is still open after Done');
+
+    // 3. An archive to unpack: the folder comes out in the flow's folder.
+    const c = handoff(3, [path.join(inDir, 'Parcel.zip')]);
+    if (!belt.take(['app', '--belt-turn', c.file])) problems.push('turn: the archive handoff was refused');
+    await open();
+    if (!(await landed())) problems.push('turn: the handed archive did not load');
+    await js(`document.getElementById('open-go').click()`);
+    if (!(await until(`document.getElementById('run').dataset.state === 'done'`))) problems.push('turn: the archive was not unpacked');
+    const out = fs.readdirSync(c.h.workDir);
+    if (out.length !== 1 || !fs.statSync(path.join(c.h.workDir, out[0])).isDirectory()) problems.push('turn: the flow\'s folder holds ' + JSON.stringify(out) + ' after unpacking');
+    if (fs.readdirSync(inDir).sort().join() !== original) problems.push('turn: unpacking wrote beside the archive: ' + fs.readdirSync(inDir).join());
+    const o2 = await finish(c.h, 'unpack');
+    if (o2 && (o2.status !== 'done' || o2.outputs.length !== 1 || o2.outputs[0] !== path.join(c.h.workDir, out[0]))) problems.push('turn: the unpack done file says ' + JSON.stringify(o2));
+
+    // 4. Skip: no result, nothing carried.
+    const d = handoff(4, files, { step: 3 });
+    if (!belt.take(['app', '--belt-turn', d.file])) problems.push('turn: the skip handoff was refused');
+    await open();
+    b = await bar();
+    if (!b || b.where !== 'Step 3 of 3 in Hand over') problems.push('turn: the last bar says ' + JSON.stringify(b));
+    await js(`document.querySelector('.k-turn-skip').click()`);
+    await until(`/carries on/.test(document.querySelector('.k-turn-next').textContent)`);
+    const sk = fs.existsSync(d.h.done) ? JSON.parse(fs.readFileSync(d.h.done, 'utf8')) : null;
+    if (!sk || sk.status !== 'skipped' || sk.outputs.length) problems.push('turn: Skip wrote ' + JSON.stringify(sk));
+    if (fs.readdirSync(d.h.workDir).length) problems.push('turn: a skipped step left files in the flow\'s folder');
+  } catch (err) {
+    problems.push('turn: ' + err.message);
+  } finally {
+    if (!win.isDestroyed()) { await win.loadFile(path.join(RENDERER, 'index.html')); await wait(500); }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 async function checkLanguageSwitch(win) {
   const js = (code) => win.webContents.executeJavaScript(code);
   // One look per call, from outside the page: a loop inside the page is lost with it when main reloads the window.
@@ -898,7 +1016,8 @@ app.whenReady().then(async () => {
     const licences = document.getElementById('licences');
     return {
       bridgeIsThere: typeof window[${JSON.stringify('justzip')}] === 'object' && window[${JSON.stringify('justzip')}] !== null,
-      missing: ${JSON.stringify(BRIDGE)}.filter((k) => typeof bridge[k] !== 'function'),
+      missing: ${JSON.stringify(BRIDGE)}.filter((k) => k !== 'turn' && typeof bridge[k] !== 'function'),
+      turnBridge: bridge.turn && Object.keys(bridge.turn).sort().join(',') + ':' + Object.values(bridge.turn).every((f) => typeof f === 'function'),
       extra: Object.keys(bridge).filter((k) => !${JSON.stringify(BRIDGE)}.includes(k) && !${JSON.stringify(BRIDGE_VALUES)}.includes(k)),
       valuesOk: typeof bridge.version === 'string' && typeof bridge.folderButton === 'boolean',
       version: bridge.version,
@@ -960,6 +1079,7 @@ app.whenReady().then(async () => {
   await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: false });
   win.webContents.debugger.detach();
   if (copied !== 'Copied') problems.push('pressing Copy skill did not copy: the button said ' + JSON.stringify(copied));
+  if (checks.turnBridge !== 'answer,current,onTurn:true') problems.push('the bridge\'s turn is not answer, current and onTurn: ' + checks.turnBridge);
   if (checks.missing.length) problems.push('the bridge is missing: ' + checks.missing.join(', '));
   if (checks.extra.length) problems.push('the bridge exposes more than it promised: ' + checks.extra.join(', '));
   if (checks.node !== 'undefined/undefined') problems.push('node leaked into the page: ' + checks.node);
@@ -1013,6 +1133,7 @@ app.whenReady().then(async () => {
   await checkTheWindow(win);
   await checkDoneScreens(win);
   await checkFit(win);
+  await checkYourTurn(win);
   await checkLanguageSwitch(win);
 
   if (shot) fs.writeFileSync(shot, (await win.webContents.capturePage()).toPNG());

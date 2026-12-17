@@ -189,7 +189,7 @@ ELECTRON_RUN_AS_NODE=1 "Just Zip.app/Contents/MacOS/Just Zip" \
 
 ## Licence
 
-Built with kit 1.2.0, the parts every Just tool shares (the start screen, the
+Built with kit 1.3.0, the parts every Just tool shares (the start screen, the
 run, the footer, the folder intake), from PonderDev's tools workshop. The app's
 licences page and `justzip --describe` (`"kit"`) say the same.
 

@@ -99,6 +99,9 @@ if (api.folderButton) {
 
 const familyHint = Kit.hint(el('family-hint'), { open: (id) => api.openSibling(id) });
 
+// Opened by a flow for one step: files handed in take the dropped-file path, a bar says where
+// this is, and Done and Skip answer (the kit's turn part). Outside a flow it does nothing.
+const belt = Kit.turn({ bridge: api.turn, onFiles: (paths) => lookAt(paths) });
 const run = Kit.run(el('run'), {
   onCancel: () => cancel(),
   onReveal: () => { if (finished) api.revealFile(finished.path); },
@@ -323,6 +326,7 @@ async function make() {
     });
     end();
     if (finished.cancelled) return stop();
+    belt.made(finished.path);   // in a flow, the archive in the flow's folder wakes Done up
     renderDone('make', finished);
   } catch (err) {
     end();
@@ -408,6 +412,7 @@ async function unpack() {
     });
     end();
     if (finished.cancelled) return stop();
+    if (finished.folderMade) belt.made(finished.path);   // in a flow, the folder in the flow's folder wakes Done up
     renderDone('open', finished);
   } catch (err) {
     end();

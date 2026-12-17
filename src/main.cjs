@@ -41,6 +41,8 @@ const engine = require('./engine.cjs');
 const { language } = require('./kit/lang.cjs');
 const { offerMenuEntry } = require('./kit/desktop.cjs');
 const { family } = require('./kit/family.cjs');
+// Your turn in a flow (CONTRACT.md section 13): the belt opens this window with files handed in.
+const { create: createTurn } = require('./kit/turn.cjs');
 const words = language({
   ipcMain, shell,
   strings: require('./renderer/strings.js'),
@@ -63,6 +65,8 @@ const APP_VERSION = (() => {
 // filtered to nothing, so every Open window here starts in the folder of the
 // last file chosen (from a dialog or a drop), else Documents.
 let lastOpenDir = null;
+// The flow the window was opened for, if any (set in registerHandlers, before the first window).
+let beltTurn = null;
 let licenceWindow = null;
 
 /*
@@ -303,7 +307,17 @@ function fitToScreen(opts) {
  * own window. Without that the test would be checking a renderer that has
  * nothing to talk to, and would miss a handler going missing here.
  */
-function registerHandlers() {
+function registerHandlers({ argv = process.argv } = {}) {
+  // Read before the first window is made. Files handed in go through the same
+  // door a dropped file does, and once the person says Done or Skip the window
+  // closes itself (a test keeps it open).
+  beltTurn = createTurn({
+    app, ipcMain, tool: 'justzip', argv,
+    admit: (paths) => admitPaths(paths),
+    getWindow: () => win,
+    afterAnswer: () => { if (process.env.JUST_TEST_NO_WINDOW !== '1') setTimeout(() => app.quit(), 1500); },
+  });
+
   // Nothing in this app navigates and nothing opens a second window of its
   // own, so both are refused rather than filtered. There is no allowlist to
   // get wrong if there is no allowlist.
@@ -315,7 +329,7 @@ function registerHandlers() {
   // Dropping a file is the same act of choosing as picking one, so it grants
   // the same permission. The paths can only have come from webUtils in the
   // preload, and allowMedia drops anything that does not resolve on disk.
-  ipcMain.handle('admit-dropped', async (_e, paths) => {
+  function admitPaths(paths) {
     const list = (Array.isArray(paths) ? paths : [paths]).filter((p) => typeof p === 'string');
     allowMedia(list);
     const admitted = list.filter((p) => {
@@ -323,7 +337,8 @@ function registerHandlers() {
     });
     if (admitted.length) lastOpenDir = path.dirname(admitted[0]);
     return admitted;
-  });
+  }
+  ipcMain.handle('admit-dropped', async (_e, paths) => admitPaths(paths));
 
   // Only a file or folder this app chose or made: it is the same wall as
   // every other path channel here, not an exception to it.
@@ -488,7 +503,9 @@ function registerHandlers() {
     // offers to replace something: an original is the one thing that cannot be
     // recreated, and an interface that offers to destroy one will eventually
     // be clicked through.
-    const out = path.resolve(plan.archiveNameFor(list, { exists: fs.existsSync }));
+    // In a flow the archive goes in the flow's folder, under a free name, not beside the originals.
+    const suggested = plan.archiveNameFor(list, { exists: fs.existsSync });
+    const out = path.resolve((beltTurn && beltTurn.outputFor(path.basename(suggested || 'Archive.zip'))) || suggested);
     const scanned = await engine.scan(list, { keepJunk: request.keepJunk, exclude: [out] });
     const planned = plan.planArchive(scanned.items, {
       keepJunk: request.keepJunk, portable: request.portable, level: request.level,
@@ -531,7 +548,9 @@ function registerHandlers() {
     const file = String((request && request.path) || '');
     requireAllowed([file]);
 
-    const into = plan.extractDirFor(file, { exists: fs.existsSync });
+    // In a flow the folder comes out in the flow's folder, under a free name, not beside the archive.
+    const suggested = plan.extractDirFor(file, { exists: fs.existsSync });
+    const into = (beltTurn && beltTurn.outputFor(path.basename(suggested))) || suggested;
     running = engine.control();
     try {
       const result = await engine.extract(file, into, {
@@ -599,4 +618,5 @@ if (process.env.JUST_TEST_NO_WINDOW !== '1') {
 module.exports = {
   registerHandlers, serveMedia, allowMedia, requireAllowed, mediaUrl,
   WINDOW_OPTIONS, MEDIA_SCHEME,
+  turn: () => beltTurn,
 };
