@@ -200,7 +200,7 @@ test('an unreadable folder inside what was asked for is partly done, exit 3', { 
   assert.ok(fs.existsSync(r.lines[0].output));
   const error = r.lines.find((l) => l.type === 'error');
   assert.equal(error.code, 'unreadable');
-  assert.deepEqual(r.lines.at(-1), { type: 'done', ok: false, results: 1, skipped: 0, failed: 1, exit: 3 });
+  assert.deepEqual(r.lines.at(-1), { type: 'done', ok: false, results: 1, skipped: 1, failed: 1, exit: 3 });
 });
 
 // A file that can be seen but not opened (no permission here; on Windows, one
@@ -220,7 +220,7 @@ test('an unreadable file inside what was asked for is partly done, exit 3', { sk
   assert.match(error.message, /shut\.txt/);
   assert.match(error.message, /permission/);
   assert.doesNotMatch(error.message, new RegExp(dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'the reason does not repeat the whole path');
-  assert.deepEqual(r.lines.at(-1), { type: 'done', ok: false, results: 1, skipped: 0, failed: 1, exit: 3 });
+  assert.deepEqual(r.lines.at(-1), { type: 'done', ok: false, results: 1, skipped: 1, failed: 1, exit: 3 });
 });
 
 test('the same folder makes the same bytes, and a new modification time does not', () => {

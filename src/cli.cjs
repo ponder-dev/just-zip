@@ -34,10 +34,10 @@ const VERBS = ['make', 'extract', 'list', 'check'];
 const LEVEL_NAMES = Object.keys(plan.LEVELS);
 const OPTIONS = [
   { flags: ['-o', '--output'], name: 'output', metavar: 'path', type: 'path', default: null, verbs: ['make', 'extract'],
-    help: 'where to write: the archive for make, the folder for extract. Defaults to a new name beside the input. Never a path that already exists. "-" is refused, because neither can stream to stdout.',
+    help: 'where to write: the archive for make, the folder for extract. Defaults to a new name beside the input. Never a path that already exists: that is a usage error (exit 2) and nothing is written. "-" is refused, because neither can stream to stdout.',
     byVerb: {
-      make: 'the archive to write. Defaults to a name taken from what is going in, beside it. Never a file that exists: it refuses rather than overwriting. "-" is refused: a zip is written by going back to fill in sizes, so it cannot stream.',
-      extract: 'the folder to unpack into. Defaults to a new folder beside the archive, named after it. It must not exist. "-" is refused: a folder cannot go to stdout.',
+      make: 'the archive to write. Defaults to a name taken from what is going in, beside it. Never a file that exists: that is a usage error (exit 2), and nothing is written over it. "-" is refused: a zip is written by going back to fill in sizes, so it cannot stream.',
+      extract: 'the folder to unpack into. Defaults to a new folder beside the archive, named after it. It must not exist: one that does is a usage error (exit 2). "-" is refused: a folder cannot go to stdout.',
     } },
   { flags: ['--level'], name: 'level', metavar: 'name', type: 'string', default: plan.DEFAULT_LEVEL, values: LEVEL_NAMES, verbs: ['make'],
     help: `how hard to compress: ${LEVEL_NAMES.join(', ')}. Default ${plan.DEFAULT_LEVEL}.` },
@@ -195,7 +195,7 @@ const report = {
   on: false,
   counts: { results: 0, skipped: 0, failed: 0 },
   line(object) { if (this.on) process.stdout.write(`${JSON.stringify(object)}\n`); },
-  result(object) { this.counts.results++; this.line({ type: 'result', ok: true, ...object }); },
+  result(object) { this.counts.results++; this.counts.skipped += Array.isArray(object.skipped) ? object.skipped.length : 0; this.line({ type: 'result', ok: true, ...object }); },
   error(code, message, extra = {}) { this.counts.failed++; this.line({ type: 'error', ok: false, code, message, ...extra }); },
   done(exit) { this.line({ type: 'done', ok: exit === 0, ...this.counts, exit }); },
 };
@@ -705,7 +705,7 @@ function describe() {
     output: {
       make: 'name.zip beside the first input, named after it (several inputs: after the folder they are in)',
       extract: 'a new folder beside the archive, named after it',
-      taken: 'name 2.zip or folder "name 2", then 3, never over an existing file or folder; a path given with -o that exists is refused',
+      taken: 'name 2.zip or folder "name 2", then 3, never over an existing file or folder; a path given with -o that exists is a usage error (exit 2)',
     },
     result: {
       fields: { action: 'string', input: 'path', output: 'path or null', bytes: 'integer' },

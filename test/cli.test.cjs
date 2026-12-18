@@ -174,7 +174,8 @@ test('make --json puts JSON lines on stdout and nothing else', () => {
   assert.equal(parsed.action, 'make');
   assert.equal(parsed.output, path.join(fs.realpathSync(dir), 'photos.zip'));
   assert.equal(parsed.bytes, fs.statSync(path.join(dir, 'photos.zip')).size);
-  assert.deepEqual(done, { type: 'done', ok: true, results: 1, skipped: 0, failed: 0, exit: 0 });
+  assert.deepEqual(done, { type: 'done', ok: true, results: 1, skipped: parsed.skipped.length, failed: 0, exit: 0 });
+  assert.ok(done.skipped > 0, 'the done line counts what the result names');
   assert.equal(parsed.entries, 5);
   assert.ok(parsed.skipped.some((s) => s.reason === 'junk'));
   assert.equal(err, '', 'with --json, stderr is empty so a pipe cannot pick anything up');
@@ -291,7 +292,8 @@ test('extracting an archive that climbs out exits 3 and says which entry', () =>
     const error = all.find((l) => l.type === 'error');
     assert.equal(error.code, 'unsafe');
     assert.equal(error.entry, '../escape.txt');
-    assert.deepEqual(all.at(-1), { type: 'done', ok: false, results: 1, skipped: 0, failed: 1, exit: 3 });
+    assert.deepEqual(all.at(-1), { type: 'done', ok: false, results: 1, skipped: parsed.skipped.length, failed: 1, exit: 3 });
+    assert.ok(all.at(-1).skipped >= 1);
     assert.match(err, /^\.\.\/escape\.txt: /m, 'every error under --json is also a sentence on stderr');
     assert.equal(fs.readFileSync(path.join(dir, 'escape.txt'), 'utf8'), 'untouched');
   });
@@ -605,4 +607,15 @@ test('the saving line counts the bytes that were read, and says an empty input i
   fs.writeFileSync(path.join(dir, 'e.mp4'), '');
   const { err } = run(dir, ['make', 'e.mp4']);
   assert.match(err, /empty \(0 bytes\)/);
+});
+
+test('--help says an existing -o is a usage error, exit 2, as the command does', () => {
+  const dir = workspace();
+  sample(dir);
+  fs.writeFileSync(path.join(dir, 'there.zip'), 'x');
+  const { code } = run(dir, ['make', 'photos', '-o', 'there.zip']);
+  assert.equal(code, 2);
+  const help = run(dir, ['--help']).out;
+  assert.match(help, /usage error \(exit 2\)/);
+  assert.doesNotMatch(help, /it refuses rather than overwriting/);
 });
