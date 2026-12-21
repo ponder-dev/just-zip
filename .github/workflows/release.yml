@@ -3,26 +3,34 @@ name: Build and release
 # Two ways in, and they are not the same thing.
 #
 #   Actions tab, "Run workflow"   builds and tests everything, publishes nothing.
-#   push a v* tag                 the same, and then drafts a release.
+#   push a v* tag                 the same, and then hands the installers over,
+#                                 publishes the release and publishes to npm.
 #
 # Iterate on a branch with the button until it is green. A tag is for
 # releasing, never for debugging: a tag push rebuilds the assets, and replacing
 # an asset resets its download counter to zero with no way to put it back. Just
 # JPEG lost its figures exactly that way.
-#   publishing the drafted release   publishes the command line to npm, as
-#                                     @ponderdev/justzip, through npm trusted
-#                                     publishing: no token is stored anywhere.
 #
-# So each public step is its own act: the tag, then publishing the draft.
+# How the installers travel. Nothing goes through artifact storage, which has a
+# cap that blocks releases. One early job drafts the release for the tag (or
+# finds the draft a first attempt left), every platform uploads its own
+# installers straight to that draft, and the last job checks every expected
+# file is on it, with a size, before publishing it. A draft is invisible to
+# the public, so a run that fails halfway leaves nothing out; run it again and
+# it reuses the draft. A release that is already published is never touched.
+#
+# npm follows in the same run, through npm trusted publishing: no token is
+# stored anywhere. (A release published with the run's own token starts no
+# other workflow, so npm cannot wait for a published event.)
 #
 # Unlike the rest of the family there is no ffmpeg job: Just Zip vendors no
-# binaries, so every build job starts from the checkout alone.
+# binaries, so every build job starts from the checkout alone. Anything a tool
+# does need to carry between jobs goes through actions/cache, keyed on its
+# pinned version and checksum, never through artifacts.
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
-  release:
-    types: [published]
 
 permissions:
   contents: write
@@ -40,7 +48,7 @@ jobs:
   # ---------------------------------------------------------------------
   build:
     name: Build ${{ matrix.name }}
-    if: github.event_name != 'release'
+    needs: draft
     strategy:
       # One platform failing should not hide what the other two would have
       # said. Finding out about mac and Windows in the same run is the point.
@@ -75,6 +83,11 @@ jobs:
             icon: npm run icon:svg && npm run icon:raster
 
     runs-on: ${{ matrix.os }}
+
+    env:
+      # What this platform hands over, by glob. justzip.json is only ever made
+      # on Linux, and the glob finds it nowhere else.
+      INSTALLERS: dist/*.dmg dist/*.zip dist/*.exe dist/*.AppImage dist/*.tar.gz dist/justzip.json
 
     steps:
       - uses: actions/checkout@v4
@@ -142,75 +155,128 @@ jobs:
         if: matrix.name == 'linux'
         run: node src/cli.cjs --describe > dist/justzip.json
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: justzip-${{ matrix.name }}
-          path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.exe
-            dist/*.AppImage
-            dist/*.tar.gz
-            dist/justzip.json
-          if-no-files-found: error
-          retention-days: 1
+      # Always runs, tag or not, so a build with nothing to hand over is red
+      # on the button too.
+      - name: Check there are installers to hand over
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=($INSTALLERS)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::No installers were built"
+            exit 1
+          fi
+          ls -la "${files[@]}"
+
+      # Straight onto the draft, with no artifact in between. --clobber
+      # replaces a file of the same name, which is only ever a draft's own.
+      - name: Hand the installers to the draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=($INSTALLERS)
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
 
   # ---------------------------------------------------------------------
-  # Only a tag gets this far, and even then it drafts rather than publishes.
+  # First, and only for a tag: the draft every platform hands its installers
+  # to. Created once here so three builds never race to create it.
   # ---------------------------------------------------------------------
-  release:
+  draft:
     name: Draft the release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: justzip-*
-          path: artifacts
-
-      # Publishing replaces assets of the same name, and GitHub keeps the
-      # download counter on the asset, so replacing one resets its count with
-      # no way to restore it. Refuse rather than quietly do it again.
-      - name: Refuse to republish over an existing release
+      # A draft left by an earlier attempt is reused. A published release is
+      # refused: publishing replaces assets of the same name, GitHub keeps the
+      # download counter on the asset, and a replaced one starts again at zero.
+      - name: Create the draft, or reuse it
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="${GITHUB_REF_NAME}"
-          count=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
-                    --json assets --jq '.assets | length' 2>/dev/null || echo 0)
-          if [ "${count:-0}" -gt 0 ]; then
-            echo "::error::$tag already has $count assets. Rebuilding would replace them and reset the download counts. Delete the release first if that is genuinely what you want."
+          # gh release view does not find drafts by tag, the list does.
+          state=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 \
+                    --json tagName,isDraft \
+                    --jq ".[] | select(.tagName == \"$tag\") | .isDraft")
+          if [ "$state" = "false" ]; then
+            echo "::error::$tag is already published. Rebuilding would replace its assets and reset the download counts. Delete the release first if that is genuinely what you want."
             exit 1
           fi
-          echo "$tag has no assets yet, safe to publish."
+          if [ "$state" = "true" ]; then
+            echo "$tag already has a draft, reusing it."
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          Download the one for your computer below.
 
-      - name: Publish the installers
-        uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/**/*
-          draft: true
-          generate_release_notes: true
-          body: |
-            Download the one for your computer below.
+          **Mac** JustZip-mac.dmg, one download for both chips.
+          **Windows** JustZip-windows-setup.exe, or the portable build if you
+          would rather not install anything.
+          **Linux** JustZip-linux-x86_64.AppImage, or the tar.gz.
+          **Command line** `npm install -g @ponderdev/justzip`
 
-            **Mac** JustZip-mac.dmg, one download for both chips.
-            **Windows** JustZip-windows-setup.exe, or the portable build if you
-            would rather not install anything.
-            **Linux** JustZip-linux-x86_64.AppImage, or the tar.gz.
-            **Command line** `npm install -g @ponderdev/justzip`
+          The .zip files are for Just Tool Belt, which installs from them.
 
-            The .zip files are for Just Tool Belt, which installs from them.
+          These builds are not code signed, so the first launch needs one
+          extra step. On a Mac, right click the app and choose Open. On
+          Windows, click "More info" then "Run anyway".
 
-            These builds are not code signed, so the first launch needs one
-            extra step. On a Mac, right click the app and choose Open. On
-            Windows, click "More info" then "Run anyway".
-
-            Your files are only ever read, nothing is written over, nothing is
-            unpacked outside the folder you chose, and nothing is uploaded.
+          Your files are only ever read, nothing is written over, nothing is
+          unpacked outside the folder you chose, and nothing is uploaded.
+          NOTES
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$tag" --notes-file notes.md --generate-notes
 
   # ---------------------------------------------------------------------
-  # npm, only when a person publishes the drafted release. Trusted
+  # Only a tag gets this far, and only when every platform built and handed
+  # over. It checks the draft holds every file it should, then publishes it.
+  # Anything missing and it fails with the draft left unpublished.
+  # ---------------------------------------------------------------------
+  release:
+    name: Publish the release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every file is on the draft, then publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: >-
+            JustZip-mac.dmg JustZip-mac.zip
+            JustZip-linux-x86_64.AppImage JustZip-linux-x86_64.tar.gz
+            JustZip-windows-setup.exe JustZip-windows-portable.exe JustZip-windows.zip
+            justzip.json
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+                 --jq ".[] | select(.tag_name == \"$tag\" and .draft) | .id" | head -n1)
+          if [ -z "$id" ]; then
+            echo "::error::There is no draft release for $tag"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id" \
+            --jq '.assets[] | "\(.name) \(.size) \(.state)"' > assets.txt
+          cat assets.txt
+          missing=""
+          for f in $EXPECTED; do
+            size=$(awk -v n="$f" '$1 == n && $3 == "uploaded" {print $2}' assets.txt)
+            if [ -z "$size" ] || [ "$size" -le 0 ]; then
+              missing="$missing $f"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Not on the draft with a size:$missing. The draft is left unpublished."
+            exit 1
+          fi
+          echo "Every expected file is on the draft, publishing it."
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false > /dev/null
+          echo "published $tag"
+
+  # ---------------------------------------------------------------------
+  # npm, once the release is published. Trusted
   # publishing: GitHub proves to npm which workflow built the package, so no
   # token exists to leak, and npm shows where it came from. npmjs.com has to
   # name this repo and this file (release.yml) as the package's trusted
@@ -218,7 +284,8 @@ jobs:
   # ---------------------------------------------------------------------
   npm:
     name: Publish the command line to npm
-    if: github.event_name == 'release'
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
