@@ -16,7 +16,8 @@ const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const text = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'release.yml'), 'utf8');
+const text = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'release.yml'), 'utf8')
+  .replace(/\r\n/g, '\n'); // a Windows checkout has CRLF
 const code = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
 // One top-level job's block of lines.
@@ -36,6 +37,12 @@ test('the draft is made once, early, and a re-run reuses it', () => {
   assert.match(d, /gh release create .*--draft/);
   assert.match(d, /isDraft/);
   assert.match(job('build'), /needs: draft/);
+});
+
+test('a name with no wildcard that is not there is skipped, not handed to gh', () => {
+  const b = job('build');
+  assert.doesNotMatch(b, /nullglob/);
+  assert.match(b, /\[ -e "\$f" \]/);
 });
 
 test('each platform uploads straight to the draft, replacing its own files', () => {

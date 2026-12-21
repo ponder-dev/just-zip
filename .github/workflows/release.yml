@@ -160,8 +160,9 @@ jobs:
       - name: Check there are installers to hand over
         shell: bash
         run: |
-          shopt -s nullglob
-          files=($INSTALLERS)
+          # A pattern that matches nothing stays as typed, so keep what exists.
+          files=()
+          for f in $INSTALLERS; do [ -e "$f" ] && files+=("$f"); done
           if [ ${#files[@]} -eq 0 ]; then
             echo "::error::No installers were built"
             exit 1
@@ -176,8 +177,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          shopt -s nullglob
-          files=($INSTALLERS)
+          files=()
+          for f in $INSTALLERS; do [ -e "$f" ] && files+=("$f"); done
           gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
 
   # ---------------------------------------------------------------------
