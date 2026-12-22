@@ -1,4 +1,4 @@
-/* PonderDev kit 1.4.3, built from kit/src. Do not edit: run bin/kit-sync. */
+/* PonderDev kit 1.5.0, built from kit/src. Do not edit: run bin/kit-sync. */
 'use strict';
 /*
  * The tool's own part, for the Tool Belt: what electron-builder just packed,
