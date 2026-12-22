@@ -131,55 +131,22 @@ jobs:
       - name: Build installers
         run: ${{ matrix.build }}
 
-      # The bug this exists for has been live in a sibling tool: one target sets
-      # artifactName and another falls through to electron-builder's default,
-      # which carries ${version}. A versioned filename breaks every download
-      # link on the website the moment a new release goes out, and it does it
-      # quietly, on one file out of five.
-      - name: Refuse a filename carrying the version
-        shell: bash
-        run: |
-          version=$(node -p "require('./package.json').version")
-          echo "version is $version"
-          ls -la dist
-          bad=$(ls dist | grep -F "$version" || true)
-          if [ -n "$bad" ]; then
-            echo "::error::These artifacts carry the version in the filename, which breaks the download links: $bad"
-            exit 1
-          fi
-          echo "no artifact carries the version"
-
       # What the command line says about itself, for the catalogue and the
       # site's specs page. Written once, from Linux, by the tool itself.
       - name: The describe file
         if: matrix.name == 'linux'
         run: node src/cli.cjs --describe > dist/justzip.json
 
-      # Always runs, tag or not, so a build with nothing to hand over is red
-      # on the button too.
-      - name: Check there are installers to hand over
-        shell: bash
-        run: |
-          # A pattern that matches nothing stays as typed, so keep what exists.
-          files=()
-          for f in $INSTALLERS; do [ -e "$f" ] && files+=("$f"); done
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::No installers were built"
-            exit 1
-          fi
-          ls -la "${files[@]}"
-
-      # Straight onto the draft, with no artifact in between. --clobber
-      # replaces a file of the same name, which is only ever a draft's own.
+      # Always runs, tag or not: no installers, a missing one this platform
+      # always makes, or a name carrying the version (it breaks every download
+      # link on the site) is red on the button too. On a tag it puts the files
+      # straight onto the draft, with no artifact in between; --clobber only
+      # ever replaces the draft's own files, so a rerun is safe.
       - name: Hand the installers to the draft release
-        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          files=()
-          for f in $INSTALLERS; do [ -e "$f" ] && files+=("$f"); done
-          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+        run: node scripts/kit/release.cjs hand-over ${{ matrix.name }} $INSTALLERS
 
   # ---------------------------------------------------------------------
   # First, and only for a tag: the draft every platform hands its installers
@@ -189,47 +156,17 @@ jobs:
     name: Draft the release
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       # A draft left by an earlier attempt is reused. A published release is
       # refused: publishing replaces assets of the same name, GitHub keeps the
       # download counter on the asset, and a replaced one starts again at zero.
+      # The title and what changed are the signed tag's own message; the
+      # download text is .github/release-notes.md. Not a tag: nothing to do.
       - name: Create the draft, or reuse it
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          # gh release view does not find drafts by tag, the list does.
-          state=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 \
-                    --json tagName,isDraft \
-                    --jq ".[] | select(.tagName == \"$tag\") | .isDraft")
-          if [ "$state" = "false" ]; then
-            echo "::error::$tag is already published. Rebuilding would replace its assets and reset the download counts. Delete the release first if that is genuinely what you want."
-            exit 1
-          fi
-          if [ "$state" = "true" ]; then
-            echo "$tag already has a draft, reusing it."
-            exit 0
-          fi
-          cat > notes.md <<'NOTES'
-          Download the one for your computer below.
-
-          **Mac** JustZip-mac.dmg, one download for both chips.
-          **Windows** JustZip-windows-setup.exe, or the portable build if you
-          would rather not install anything.
-          **Linux** JustZip-linux-x86_64.AppImage, or the tar.gz.
-          **Command line** `npm install -g @ponderdev/justzip`
-
-          The .zip files are for Just Tool Belt, which installs from them.
-
-          These builds are not code signed, so the first launch needs one
-          extra step. On a Mac, right click the app and choose Open. On
-          Windows, click "More info" then "Run anyway".
-
-          Your files are only ever read, nothing is written over, nothing is
-          unpacked outside the folder you chose, and nothing is uploaded.
-          NOTES
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "$tag" --notes-file notes.md --generate-notes
+        run: node scripts/kit/release.cjs draft
 
   # ---------------------------------------------------------------------
   # Only a tag gets this far, and only when every platform built and handed
@@ -242,39 +179,15 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
+      # Every file the last published release had (the site links to those
+      # names) and every installer a platform always makes, uploaded and with
+      # a size. Anything missing and the draft stays a draft.
       - name: Check every file is on the draft, then publish it
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED: >-
-            JustZip-mac.dmg JustZip-mac.zip
-            JustZip-linux-x86_64.AppImage JustZip-linux-x86_64.tar.gz
-            JustZip-windows-setup.exe JustZip-windows-portable.exe JustZip-windows.zip
-            justzip.json
-        run: |
-          tag="${GITHUB_REF_NAME}"
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-                 --jq ".[] | select(.tag_name == \"$tag\" and .draft) | .id" | head -n1)
-          if [ -z "$id" ]; then
-            echo "::error::There is no draft release for $tag"
-            exit 1
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/$id" \
-            --jq '.assets[] | "\(.name) \(.size) \(.state)"' > assets.txt
-          cat assets.txt
-          missing=""
-          for f in $EXPECTED; do
-            size=$(awk -v n="$f" '$1 == n && $3 == "uploaded" {print $2}' assets.txt)
-            if [ -z "$size" ] || [ "$size" -le 0 ]; then
-              missing="$missing $f"
-            fi
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Not on the draft with a size:$missing. The draft is left unpublished."
-            exit 1
-          fi
-          echo "Every expected file is on the draft, publishing it."
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false > /dev/null
-          echo "published $tag"
+        run: node scripts/kit/release.cjs publish
 
   # ---------------------------------------------------------------------
   # npm, once the release is published. Trusted
@@ -323,7 +236,17 @@ jobs:
       # exists, so the very first version goes out with a short-lived token
       # kept as the NPM_FIRST_PUBLISH secret, which is then deleted. Every
       # version after that uses trusted publishing and no token at all.
+      # Only from the tool's own public repo: a mirror or a throwaway repo
+      # gets a dry run. A version npm already has (a rerun) is left alone.
       - name: Publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_FIRST_PUBLISH }}
-        run: npm publish --access public --provenance
+        run: |
+          state=$(node scripts/kit/release.cjs npm-ready)
+          echo "npm: $state"
+          case "$state" in
+            publish) npm publish --access public --provenance ;;
+            dry-run) npm publish --access public --dry-run ;;
+            already) ;;
+            *) exit 1 ;;
+          esac

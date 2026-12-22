@@ -32,36 +32,33 @@ test('no artifact storage for installers or tools', () => {
   assert.doesNotMatch(code, /actions\/download-artifact/);
 });
 
-test('the draft is made once, early, and a re-run reuses it', () => {
-  const d = job('draft');
-  assert.match(d, /gh release create .*--draft/);
-  assert.match(d, /isDraft/);
+test('the draft is made once, early, from the kit script, and every build waits for it', () => {
+  assert.match(job('draft'), /node scripts\/kit\/release\.cjs draft/);
+  assert.doesNotMatch(job('draft'), /\n    if:/, 'the draft job always runs, or every build would be skipped with it');
   assert.match(job('build'), /needs: draft/);
 });
 
-test('a name with no wildcard that is not there is skipped, not handed to gh', () => {
+test('each platform hands its own installers straight to the draft', () => {
   const b = job('build');
-  assert.doesNotMatch(b, /nullglob/);
-  assert.match(b, /\[ -e "\$f" \]/);
-});
-
-test('each platform uploads straight to the draft, replacing its own files', () => {
-  const b = job('build');
-  assert.match(b, /gh release upload .*--clobber/);
+  assert.match(b, /node scripts\/kit\/release\.cjs hand-over \$\{\{ matrix\.name \}\} \$INSTALLERS/);
   assert.match(b, /GH_TOKEN: \$\{\{ github\.token \}\}/);
 });
 
-test('the last job checks every expected file, then publishes, and npm follows it', () => {
+test('the last job checks the draft, then publishes, and npm follows it', () => {
   const r = job('release');
   assert.match(r, /needs: build/);
-  for (const f of ['JustZip-mac.dmg', 'JustZip-mac.zip', 'JustZip-linux-x86_64.AppImage',
-    'JustZip-linux-x86_64.tar.gz', 'JustZip-windows-setup.exe', 'JustZip-windows-portable.exe',
-    'JustZip-windows.zip', 'justzip.json']) {
-    assert.ok(r.includes(f), f + ' is expected');
-  }
-  assert.ok(r.indexOf('size') < r.indexOf('draft=false'), 'sizes are checked before publishing');
-  assert.match(job('npm'), /needs: release/);
-  assert.match(job('npm'), /npm publish --access public --provenance/);
+  assert.match(r, /node scripts\/kit\/release\.cjs publish/);
+  const n = job('npm');
+  assert.match(n, /needs: release/);
+  assert.match(n, /release\.cjs npm-ready/);
+  assert.match(n, /publish\) npm publish --access public --provenance/);
+  assert.match(n, /dry-run\) npm publish --access public --dry-run/);
+});
+
+test('the download text lives in .github/release-notes.md', () => {
+  const notes = fs.readFileSync(path.join(__dirname, '..', '.github', 'release-notes.md'), 'utf8');
+  assert.match(notes, /JustZip-mac\.dmg/);
+  assert.match(notes, /npm install -g @ponderdev\/justzip/);
 });
 
 test('the release published event is gone, since npm now follows in the same run', () => {
