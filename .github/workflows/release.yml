@@ -137,6 +137,11 @@ jobs:
         if: matrix.name == 'linux'
         run: node src/cli.cjs --describe > dist/justzip.json
 
+      # The tool's own part for the Tool Belt: the packed code and data, no
+      # Electron, no ffmpeg (the belt keeps one of each). Only for the belt.
+      - name: The tool's part, for the Tool Belt
+        run: node scripts/kit/part.cjs ${{ matrix.name }}
+
       # Always runs, tag or not: no installers, a missing one this platform
       # always makes, or a name carrying the version (it breaks every download
       # link on the site) is red on the button too. On a tag it puts the files

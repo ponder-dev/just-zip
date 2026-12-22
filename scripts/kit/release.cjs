@@ -47,12 +47,13 @@ const REPO = process.env.GITHUB_REPOSITORY || '';
 const REF = process.env.GITHUB_REF || '';
 const TAG = REF.startsWith('refs/tags/') ? REF.slice('refs/tags/'.length) : '';
 
-// The installers every platform makes, whatever the previous release had.
+// The installers every platform makes, and its part for the Tool Belt
+// (scripts/kit/part.cjs), whatever the previous release had.
 // The first release of a tool has no previous release to compare with.
 const ALWAYS = {
-  mac: [/-mac\.dmg$/, /-mac\.zip$/],
-  linux: [/-linux-x86_64\.AppImage$/],
-  windows: [/-windows-setup\.exe$/, /-windows-portable\.exe$/, /-windows\.zip$/],
+  mac: [/-mac\.dmg$/, /-mac\.zip$/, /-part-mac\.tar\.gz$/],
+  linux: [/-linux-x86_64\.AppImage$/, /-part-linux-x86_64\.tar\.gz$/],
+  windows: [/-windows-setup\.exe$/, /-windows-portable\.exe$/, /-windows\.zip$/, /-part-windows\.tar\.gz$/],
 };
 
 function fail(msg) {
