@@ -179,6 +179,15 @@ function publish() {
 
 function npmReady() {
   const pkg = pkgOf();
+  // A version npm already has is never published again, here or in a mirror:
+  // a rerun after npm went out has nothing to do, and a dry run of it would
+  // only fail on "cannot publish over".
+  const name = process.env.NPM_NAME || pkg.name;
+  let have = '';
+  try {
+    have = execFileSync('npm', ['view', `${name}@${pkg.version}`, 'version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], shell: process.platform === 'win32' }).trim();
+  } catch (e) { have = ''; }
+  if (have === pkg.version) { console.error(`${name} ${pkg.version} is already on npm`); console.log('already'); return; }
   const home = String((pkg.repository && (pkg.repository.url || pkg.repository)) || '')
     .replace(/^git\+/, '').replace(/\.git$/, '').replace(/^.*github\.com[/:]/, '');
   if (!home || home.toLowerCase() !== REPO.toLowerCase()) {
@@ -186,12 +195,6 @@ function npmReady() {
     console.log('dry-run');
     return;
   }
-  const name = process.env.NPM_NAME || pkg.name;
-  let have = '';
-  try {
-    have = execFileSync('npm', ['view', `${name}@${pkg.version}`, 'version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], shell: process.platform === 'win32' }).trim();
-  } catch (e) { have = ''; }
-  if (have === pkg.version) { console.error(`${name} ${pkg.version} is already on npm`); console.log('already'); return; }
   console.log('publish');
 }
 
