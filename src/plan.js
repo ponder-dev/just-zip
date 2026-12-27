@@ -833,6 +833,26 @@ function planExtraction(entries, options = {}) {
 }
 
 /**
+ * The entries of an archive for the listing (the window's and `list`), each
+ * marked with what Unpack will do to it when it will not write it as it is:
+ * `planned` is planExtraction of the same entries. Every entry it does not
+ * write is in `skipped`, in the same order, so the two are walked together
+ * rather than matched by name, which two spellings of one name would defeat.
+ */
+function markEntries(entries, planned) {
+  const written = new Set(planned.files.map((file) => file.entry));
+  let next = 0;
+  return entries.map((entry) => {
+    const skip = written.has(entry) ? null : planned.skipped[next++];
+    return {
+      name: entry.name, size: entry.size, isDir: entry.isDir,
+      safe: entryPath(entry.name).ok,
+      refusal: skip && skip.reason !== 'junk' ? { reason: skip.reason, detail: skip.detail } : null,
+    };
+  });
+}
+
+/**
  * A last check, in terms of real paths rather than entry names.
  *
  * entryPath() has already refused everything it can see. This is the same
@@ -918,7 +938,7 @@ const justzipPlan = {
   dosDateTime, fromDosDateTime,
   baseName, dirName, stem, archiveKind, freePath,
   archiveNameFor, extractDirFor,
-  methodFor, planArchive, planExtraction,
+  methodFor, planArchive, planExtraction, markEntries,
   humanSize, savingSummary,
 
   // the words it says things in (see the top)

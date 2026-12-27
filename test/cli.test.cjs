@@ -579,23 +579,23 @@ test('the text output names every skipped file, not the first few', { skip: proc
   assert.doesNotMatch(err, /and \d+ more/);
 });
 
-test('a stop that comes after the last entry still stops the run, and nothing is kept', async () => {
+test('a stop that comes after the last entry still stops the run: no archive, and an unpack keeps what it finished', async () => {
   const dir = workspace();
-  // true from the second look on: the first is the loop's, the second is the one after it.
-  const late = () => ({ calls: 0, stream: null, get cancelled() { return ++this.calls >= 2; }, cancel() {} });
+  // true from the nth look on: for make the loop's and then the one after it; an unpack looks once more first.
+  const late = (n = 2) => ({ calls: 0, stream: null, get cancelled() { return ++this.calls >= n; }, cancel() {} });
   await assert.rejects(engine.writeZip([lone('a.txt')], path.join(dir, 'w.zip'), { ctl: late() }), (e) => e.cancelled === true);
   assert.deepEqual(fs.readdirSync(dir), [], 'no archive and no part file');
 
   const zip = path.join(dir, 'z.zip');
   await engine.writeZip([lone('a.txt')], zip);
-  await assert.rejects(engine.extract(zip, path.join(dir, 'zo'), { ctl: late() }), (e) => e.cancelled === true);
-  assert.equal(fs.existsSync(path.join(dir, 'zo')), false);
+  await assert.rejects(engine.extract(zip, path.join(dir, 'zo'), { ctl: late(3) }), (e) => e.cancelled === true && e.saved === 1);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'zo')), ['a.txt']);
 
   if (tarOnPath) {
     fs.writeFileSync(path.join(dir, 'one.txt'), 'hi');
     spawnSync('tar', ['-cf', 't.tar', 'one.txt'], { cwd: dir });
-    await assert.rejects(engine.extract(path.join(dir, 't.tar'), path.join(dir, 'to'), { ctl: late() }), (e) => e.cancelled === true);
-    assert.equal(fs.existsSync(path.join(dir, 'to')), false);
+    await assert.rejects(engine.extract(path.join(dir, 't.tar'), path.join(dir, 'to'), { ctl: late(3) }), (e) => e.cancelled === true && e.saved === 1);
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'to')), ['one.txt']);
   }
 });
 
@@ -618,4 +618,163 @@ test('--help says an existing -o is a usage error, exit 2, as the command does',
   const help = run(dir, ['--help']).out;
   assert.match(help, /usage error \(exit 2\)/);
   assert.doesNotMatch(help, /it refuses rather than overwriting/);
+});
+
+test('a switch written with =false is off, and any other word is refused', () => {
+  const dir = workspace();
+  sample(dir);
+  const made = run(dir, ['make', 'photos', '-o', 'a.zip', '--dry-run=false', '--json=false']);
+  assert.equal(made.code, 0);
+  assert.equal(fs.existsSync(path.join(dir, 'a.zip')), true);
+  assert.doesNotMatch(made.out, /"type"/);
+  assert.equal(run(dir, ['make', 'photos', '--dry-run=maybe']).code, 2);
+  assert.match(run(dir, ['list', 'a.zip', '--help=false']).out, /photos\//);
+});
+
+test('check says when a tar has no end marker, rather than a plain ok', () => {
+  const dir = workspace();
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
+  if (spawnSync('tar', ['-cf', 't.tar', 'a.txt'], { cwd: dir }).status !== 0) return;
+  const whole = run(dir, ['check', 't.tar']);
+  assert.doesNotMatch(whole.out, /end marker/);
+  // bsdtar may put an extended header first; cut at the end of the last thing that is not zero.
+  const bytes = fs.readFileSync(path.join(dir, 't.tar'));
+  let end = bytes.length;
+  while (!bytes[end - 1]) end--;
+  fs.writeFileSync(path.join(dir, 'cut.tar'), bytes.subarray(0, Math.ceil(end / 512) * 512));
+  const cut = run(dir, ['check', 'cut.tar']);
+  assert.equal(cut.code, 3, 'a warning, not plain success');
+  assert.match(cut.out, /no end marker/);
+  const checked = lines(run(dir, ['check', 'cut.tar', '--json']).out);
+  assert.equal(checked[0].endMarker, false);
+  assert.equal(checked.find((l) => l.type === 'error').code, 'no-end-marker');
+  assert.equal(checked.at(-1).exit, 3);
+  assert.equal(run(dir, ['check', 't.tar']).code, 0);
+  assert.ok(JSON.parse(run(dir, ['--describe']).out).result.errors['no-end-marker']);
+
+  // list, extract and its --dry-run say it too.
+  for (const [args, whole] of [[['list'], 't.tar'], [['extract', '--dry-run'], 't.tar'], [['extract', '-o', 'out'], 't.tar']]) {
+    const [verb, ...rest] = args;
+    const said = run(dir, [verb, 'cut.tar', ...rest]);
+    assert.match(said.err, /no end marker/, args.join(' '));
+    fs.rmSync(path.join(dir, 'out'), { recursive: true, force: true });
+    assert.doesNotMatch(run(dir, [verb, whole, ...rest]).err, /no end marker/, args.join(' '));
+    fs.rmSync(path.join(dir, 'out'), { recursive: true, force: true });
+    fs.rmSync(path.join(dir, 'out'), { recursive: true, force: true });
+    assert.equal(run(dir, [verb, whole, ...rest]).code, 0, args.join(' '));
+    fs.rmSync(path.join(dir, 'out'), { recursive: true, force: true });
+    const quiet = run(dir, [verb, 'cut.tar', ...rest, '--quiet']);
+    assert.equal(quiet.code, 3, args.join(' '));
+    assert.match(quiet.err, /no end marker/, args.join(' ') + ' --quiet');
+    fs.rmSync(path.join(dir, 'out'), { recursive: true, force: true });
+    const all = lines(run(dir, [verb, 'cut.tar', ...rest, '--json']).out);
+    assert.match(JSON.stringify([all[0].notes, all[0].warnings]), /no end marker/, args.join(' ') + ' --json');
+    assert.equal(all[0].endMarker, false, args.join(' '));
+    assert.equal(all.find((l) => l.type === 'error').code, 'no-end-marker', args.join(' '));
+    assert.equal(all.at(-1).exit, 3);
+    if (verb === 'extract' && rest[0] === '-o') assert.equal(fs.readFileSync(path.join(dir, 'out', 'a.txt'), 'utf8'), 'a', 'what could be read is kept');
+    fs.rmSync(path.join(dir, 'out'), { recursive: true, force: true });
+  }
+});
+
+/** A zip of stored entries, for what no everyday program writes. */
+function rawZip(file, entries) {
+  const zlib = require('node:zlib');
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = Buffer.from(e.name);
+    const data = Buffer.from(e.data || 'x');
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(e.method || 0, 8);
+    local.writeUInt32LE(zlib.crc32(data), 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(name.length, 26);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0x0800, 8); c.writeUInt16LE(e.method || 0, 10);
+    c.writeUInt32LE(zlib.crc32(data), 16); c.writeUInt32LE(data.length, 20); c.writeUInt32LE(data.length, 24); c.writeUInt16LE(name.length, 28); c.writeUInt32LE(offset, 42);
+    central.push(Buffer.concat([c, name]));
+    parts.push(Buffer.concat([local, name, data]));
+    offset += parts.at(-1).length;
+  }
+  const dir = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(offset, 16);
+  fs.writeFileSync(file, Buffer.concat([...parts, dir, end]));
+}
+
+/** `list` against `extract --dry-run`: every entry it would leave out is marked, with the same reason. */
+function marksAgree(dir, archive, wanted) {
+  const dry = lines(run(dir, ['extract', archive, '--dry-run', '--json']).out)[0];
+  const listed = lines(run(dir, ['list', archive, '--json']).out)[0].entries;
+  const text = run(dir, ['list', archive]).out;
+  const left = dry.skipped.filter((s) => s.reason !== 'junk');
+  assert.deepEqual(left.map((s) => s.reason).sort(), wanted.slice().sort());
+  assert.deepEqual(listed.filter((e) => e.leftOut).map((e) => e.leftOut), left.map(({ reason, detail }) => ({ reason, detail })));
+  assert.equal(text.split('\n').filter((l) => l.includes(' <- ')).length, left.length, text);
+  for (const s of left) if (!['link', 'encrypted'].includes(s.reason)) assert.ok(text.includes(s.detail), `${s.detail} is not in\n${text}`);
+}
+
+test('list marks what extract would leave out, with the same reason', () => {
+  const dir = workspace();
+  rawZip(path.join(dir, 'odd.zip'), [{ name: 'a.txt' }, { name: 'a.txt' }, { name: 'packed.bin', method: 12 }, { name: '../up.txt' }, { name: '.DS_Store' }]);
+  marksAgree(dir, 'odd.zip', ['duplicate', 'method', 'unsafe']);
+  const header = Buffer.alloc(512);
+  header.write('pipe'); header.write('0000644\0', 100); header.write('00000000000\0', 124); header.write('        ', 148); header.write('6', 156);
+  header.write(header.reduce((sum, b) => sum + b, 0).toString(8).padStart(6, '0') + '\0 ', 148);
+  fs.writeFileSync(path.join(dir, 'pipe.tar'), Buffer.concat([header, Buffer.alloc(1024)]));
+  marksAgree(dir, 'pipe.tar', ['special']);
+});
+
+test('the second of two names that differ only in capitals or accents is marked before unpacking', { skip: !['darwin', 'win32'].includes(process.platform) && 'both can be written here' }, () => {
+  const dir = workspace();
+  rawZip(path.join(dir, 'caps.zip'), [{ name: 'a.txt' }, { name: 'A.TXT' }, { name: 'caf\u00e9' }, { name: 'cafe\u0301' }]);
+  marksAgree(dir, 'caps.zip', ['duplicate', 'duplicate']);
+});
+
+test('list, check and extract take a .tar.gz with a newline after its end', () => {
+  const dir = workspace();
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'a');
+  if (spawnSync('tar', ['-czf', 't.tar.gz', 'a.txt'], { cwd: dir }).status !== 0) return;
+  fs.appendFileSync(path.join(dir, 't.tar.gz'), '\n');
+  for (const args of [['list', 't.tar.gz'], ['check', 't.tar.gz'], ['extract', 't.tar.gz', '-o', 'out']]) assert.equal(run(dir, args).code, 0, args.join(' '));
+});
+
+/** A tar header block, with what a sparse one adds. */
+function tarBlock(name, type, body = Buffer.alloc(0), more = false) {
+  const head = Buffer.alloc(512);
+  head.write(name); head.write('0000644\0', 100); head.write(body.length.toString(8).padStart(11, '0') + '\0', 124); head.write('        ', 148); head.write(type, 156);
+  if (more) head[482] = 1;   // old GNU sparse: further blocks of the map follow
+  head.write(head.reduce((sum, b) => sum + b, 0).toString(8).padStart(6, '0') + '\0 ', 148);
+  return Buffer.concat([head, more ? Buffer.alloc(512, 0x31) : Buffer.alloc(0), body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
+}
+const paxRecords = (records) => Buffer.from(Object.entries(records).map(([key, value]) => {
+  const rest = ` ${key}=${value}\n`;
+  let length = rest.length + 1;
+  while (`${length}${rest}`.length !== length) length++;
+  return `${length}${rest}`;
+}).join(''));
+
+test('a sparse tar, of either GNU kind, is refused by name before anything is written', () => {
+  const dir = workspace();
+  const plain = tarBlock('first.txt', '0', Buffer.from('one'));
+  const end = Buffer.alloc(1024);
+  const kinds = {
+    'old.tar': [tarBlock('s/disk.img', 'S', Buffer.from('data'))],
+    'long.tar': [tarBlock('s/disk.img', 'S', Buffer.from('data'), true)],
+    'pax.tar': [tarBlock('x', 'x', paxRecords({ 'GNU.sparse.major': '1', 'GNU.sparse.minor': '0', 'GNU.sparse.name': 's/disk.img', 'GNU.sparse.realsize': '31457280' })), tarBlock('s/GNUSparseFile.840/disk.img', '0', Buffer.from('1\n0\n4\n'))],
+  };
+  for (const [file, blocks] of Object.entries(kinds)) {
+    fs.writeFileSync(path.join(dir, file), Buffer.concat([plain, ...blocks, end]));
+    fs.writeFileSync(path.join(dir, `${file}.gz`), require('node:zlib').gzipSync(Buffer.concat([plain, ...blocks, end])));
+    for (const name of [file, `${file}.gz`]) {
+      for (const args of [['list', name], ['check', name], ['extract', name, '-o', 'out'], ['extract', name, '-o', 'out', '--dry-run']]) {
+        const said = run(dir, [...args, '--json']);
+        assert.equal(said.code, 1, args.join(' '));
+        const error = lines(said.out).find((l) => l.type === 'error');
+        assert.equal(error.code, 'sparse', args.join(' '));
+        assert.match(error.message, /s\/disk\.img with its empty stretches left out.*Use tar itself/, args.join(' '));
+        assert.equal(fs.existsSync(path.join(dir, 'out')), false, 'nothing written');
+      }
+    }
+  }
 });

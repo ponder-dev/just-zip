@@ -2,10 +2,11 @@
   "_about": {
     "language": "Japanese",
     "machine": true,
-    "date": "2026-11-30",
-    "run": 46,
+    "date": "2026-12-26",
+    "run": 163,
     "glossary": 2,
-    "note": "Machine translated, checked back by a second reading. Corrections welcome."
+    "note": "Machine translated, checked back by a second reading. Corrections welcome.",
+    "reused": 1
   },
   "{after}, down from {before}, {percent} percent smaller": "{after}（{before}から{percent}%縮小）",
   "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": "{after}（元のファイルの合計{before}より大きくなります：小さなファイルばかりのアーカイブは、大半が索引情報です）",
@@ -22,8 +23,14 @@
   "{n} entry is password protected, and this tool does not handle passwords.|{n} entries are password protected, and this tool does not handle passwords.": {
     "other": "{n}件のエントリはパスワードで保護されています。このツールはパスワードに対応していません。"
   },
+  "{n} entry matched its checksum.|{n} entries, every one matching its checksum.": {
+    "other": "{n}件のエントリがすべてチェックサムと一致しました。"
+  },
   "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
     "other": "{n}件のエントリは、このツールが対応していない圧縮方式を使っています。"
+  },
+  "{n} entry was read to the end, though a tar stores no checksum to compare.|{n} entries, every one read to the end, though a tar stores no checksum to compare.": {
+    "other": "{n}件のエントリをすべて最後まで読み込みました。ただし、tarには照合用のチェックサムがありません。"
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
     "other": "{n}個のファイルと{folders}（{size}）。"
@@ -64,6 +71,9 @@
   "{n} name was stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.|{n} names were stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.": {
     "other": "{n}個の名前は、UTF-8であることを示すフラグなしで保存されているため、厳密なソフトでは文字化けします。ここではできるだけ正しく読み取っています。"
   },
+  "{n} of {total} entries is not what the archive says it is.|{n} of {total} entries are not what the archive says they are.": {
+    "other": "{total}件中{n}件のエントリが、アーカイブに記載された内容と一致しません。"
+  },
   "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
     "other": "このうち{n}個は、送られたものではなくOSが残したファイルです。指定しない限り除外します。"
   },
@@ -94,6 +104,7 @@
   "a control character": "制御文字",
   "a link": "リンク",
   "a special entry": "特殊なエントリ",
+  "A tar has no index, so it is read through once before it is checked.": "tarには索引がないため、確認の前に一度全体を読み込みます。",
   "A tar has no index, so it is read through once before the first file comes out.": "tarにはインデックスがないため、最初のファイルを取り出す前に一度全体を読み込みます。",
   "a trailing dot or space, which Windows silently drops": "末尾のピリオドまたはスペース（Windowsでは黙って削除されます）",
   "An empty folder was made: {path}": "空のフォルダを作成しました：{path}",
@@ -111,8 +122,11 @@
   "Archive made: {name}": "アーカイブを作成しました：{name}",
   "Archives": "アーカイブ",
   "cannot be read": "読み込み不可",
+  "Check it": "確かめる",
+  "Checking the archive": "アーカイブを確認中",
   "Compression": "圧縮",
   "compression method {method} is not one this tool carries": "圧縮方式{method}にはこのツールが対応していません",
+  "Damaged: {name}": "破損しています：{name}",
   "Drop files, a folder or an archive": "ファイル、フォルダ、アーカイブをドロップ",
   "Drop files, a folder or an archive here": "ここにファイル、フォルダ、アーカイブをドロップしてください",
   "Every entry in it was left out, and the reasons are below.": "中のエントリはすべて除外されました。理由は以下のとおりです。",
@@ -126,6 +140,7 @@
   "it went away while the folder was being read": "フォルダの読み込み中に見つからなくなりました",
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": "アーカイブと同じ場所に{name}という新しいフォルダを作って展開します。すでにあるものには一切手を加えません。",
   "It will be written beside them as {name}.": "同じ場所に{name}として書き出します。",
+  "its compressed data is damaged, so it cannot be read": "圧縮データが破損しているため、読み込めません",
   "Keep .DS_Store, __MACOSX and the rest": ".DS_Store、__MACOSXなども残す",
   "left behind by an operating system rather than put there on purpose": "意図して置かれたものではなく、OSが残したファイルです",
   "left out": "除外",
@@ -136,14 +151,18 @@
   "Making the archive": "アーカイブを作成しています",
   "No compression, fastest": "圧縮なし、最速",
   "Normal": "標準",
+  "Not all of it could be checked: {name}": "一部を確認できませんでした：{name}",
   "Nothing here can be put in an archive.": "アーカイブに入れられるものがありません。",
+  "Nothing in it to read: {name}": "読み込む中身がありません：{name}",
   "nothing to compare": "比較対象がありません",
+  "Nothing was read.": "何も読み込んでいません。",
   "Nothing was unpacked: {name}": "何も展開されませんでした：{name}",
   "one entry is over 4GB": "4GBを超えるエントリがあります",
   "one part of the name is {length} characters long, and the limit is {limit}": "名前の一部が{length}文字あり、上限は{limit}文字です",
   "Open": "開く",
   "Open an archive": "アーカイブを開く",
   "password protected": "パスワード保護されています",
+  "Read to the end: {name}": "最後まで読み込めました：{name}",
   "refused": "拒否",
   "Rename anything Windows cannot take": "Windowsで使えない名前を変更する",
   "renamed to {name} so it can be extracted on Windows": "Windowsで展開できるよう{name}に名前を変更しました",
@@ -151,9 +170,13 @@
   "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": "複数のファイルやフォルダ全体をまとめて扱えます。作成するのはzip、読み込めるのはzip、tar.gz、tarです。",
   "Smallest, slowest": "最小、低速",
   "something that is not a folder is in the way": "フォルダではないものが同じ場所にあります",
+  "Stopped. {n} file was saved in {name}.|Stopped. {n} files were saved in {name}.": {
+    "other": "停止しました。{n}個のファイルを{name}に保存しました。"
+  },
   "that place is read only": "その場所は読み取り専用です",
   "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": "アーカイブが{name}の途中で終わっています：ファイルが記録よりも早く終わっており、通常はダウンロードが完了していないことを意味します",
   "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": "アーカイブがエントリの途中で終わっています：ファイルが記録よりも早く終わっており、通常はダウンロードが完了していないことを意味します",
+  "The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.": "このアーカイブにはダウンロードしたものという印が付いていますが、展開したファイルにはその印を付けられませんでした。そのため、中のファイルを実行しても事前の確認は表示されません。",
   "the archive is over 4GB": "アーカイブが4GBを超えています",
   "the central directory starts past 4GB": "セントラルディレクトリの開始位置が4GBを超えています",
   "the character {chars}": "文字{chars}",
@@ -186,9 +209,11 @@
   "this archive says it holds {count} entries and its index describes {found}, so it is damaged": "このアーカイブは{count}件のエントリを含むとしていますが、インデックスに記載されているのは{found}件です。破損しています",
   "this archive says it is zip64 and the record that would say where is missing": "このアーカイブはzip64だとしていますが、その位置を示すレコードがありません",
   "this archive says its index alone is {size}, which no archive anyone made on purpose has": "このアーカイブはインデックスだけで{size}あるとしていますが、意図して作られたアーカイブではありえないサイズです",
+  "this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself": "このアーカイブでは{name}の空白部分が省かれており、このツールでは展開できません。tarコマンドをお使いください",
   "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": "このアーカイブはzip64を使っているため、旧来の4GBまたは65535エントリの上限のいずれかを超えています。現在のソフトならどれでも読めます。",
   "this does not look like a tar archive: the header checksum does not add up": "tarアーカイブではないようです：ヘッダーのチェックサムが合いません",
   "this does not look like a zip archive: the record at the end that says what is in it is not there": "zipアーカイブではないようです：内容を示す末尾のレコードがありません",
+  "This does not say the archive is intact.": "アーカイブが無傷であることを示すものではありません。",
   "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": "このエントリはデバイス、パイプなどの特殊なtarメンバー（タイプ{type}）で、このツールが書き出せるファイルではありません",
   "this entry is a device, pipe or other special tar member, which has no contents to read": "このエントリはデバイス、パイプなどの特殊なtarメンバーで、読み込む内容がありません",
   "this entry is a link rather than a file, and a link is a second way out of the folder": "このエントリはファイルではなくリンクです。リンクはフォルダの外へ出るもう一つの経路になります",
@@ -199,6 +224,7 @@
   "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": "tarアーカイブではありません：tarの形式で始まっていないため、テキストやWebページが誤った名前で保存されている可能性があります",
   "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": "tarアーカイブではありません：エントリを1つも格納できないほど短いため、テキストが誤った名前で保存されている可能性があります",
   "this is the archive being written": "書き込み中のアーカイブ自体です",
+  "This tar has no end marker, so if files are missing from its end, there is no way to tell.": "このtarには終端の印がないため、末尾のファイルが欠けていても確認する方法がありません。",
   "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": "このtarは破損しています：途中のエントリヘッダーが読み取れないため、ファイルが途中で切れているか壊れています",
   "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": "このzipは途中で終わっています：先頭はzipですが、内容を示す末尾のレコードがありません。通常はダウンロードが完了していないことを意味します",
   "Unpack it": "展開",
@@ -214,6 +240,7 @@
   "What should go in the archive (several at once is fine)": "アーカイブに入れるものを選択（複数可）",
   "Which archive to open": "開くアーカイブを選択",
   "Which folder should go in the archive (several at once is fine)": "アーカイブに入れるフォルダを選択（複数可）",
+  "Whole: {name}": "破損なし：{name}",
   "Windows will refuse this name: {problems}": "Windowsではこの名前を使えません：{problems}",
   "written as {name}, because Windows will not take the name it was given": "Windowsでは元の名前を使えないため、{name}として書き出しました",
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": "旧来の4GBまたは65535エントリの上限のいずれかを超えているため、zip64で書き出しました。",

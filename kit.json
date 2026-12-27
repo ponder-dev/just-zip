@@ -1,0 +1,5 @@
+{
+  "main": ["chosen", "family", "options"],
+  "page": ["list", "notes", "tabs", "family", "utility"],
+  "scripts": ["make-licenses.mjs"]
+}

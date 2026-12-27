@@ -1,5 +1,6 @@
 'use strict';
 process.env.KIT_NO_EXTERNAL = '1';   // never the person's real browser: the kit's guard records every external open instead
+const { fitCheck } = require('../scripts/kit/window-test.cjs');   // before main: this is what puts the guard in
 
 /*
  * BRIDGE, below, is the only per-tool part of this file. Everything else is
@@ -49,8 +50,8 @@ process.on('exit', () => { try { fs.rmSync(profile, { recursive: true, force: tr
 // window to this test.
 process.env.JUST_TEST_NO_WINDOW = '1';
 const main = require('../src/main.cjs');
-if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in src/kit/window.cjs)');
-const { dress, fitCheck } = require('../src/kit/window.cjs');
+if (!require('electron').shell.openExternal.kitGuard) throw new Error('shell.openExternal is not guarded, so a click in this test could open the real browser (KIT_NO_EXTERNAL and the kit guard in scripts/kit/window-test.cjs)');
+const { dress } = require('../src/kit/window.cjs');
 main.registerHandlers();
 
 const ROOT = path.join(__dirname, '..');
@@ -79,7 +80,7 @@ const problems = [];
  * ====================================================================== */
 const BRIDGE = [
   'openSite', 'skillText', 'openHowItWorks', 'openLicences', 'revealFile', 'admitDropped', 'fileUrl',
-  'pickFiles', 'pickArchive', 'pickFolder', 'lookAt', 'makeArchive', 'extractArchive',
+  'pickFiles', 'pickArchive', 'pickFolder', 'lookAt', 'makeArchive', 'extractArchive', 'checkArchive',
   'cancel', 'onProgress',
   // The window's language (the kit's, kit/lang.cjs): main follows it, and a
   // wrong translation opens the tool's own issue page.
@@ -670,6 +671,52 @@ async function checkDoneScreens(win) {
     if (fs.existsSync(path.join(base, '..', 'escape.txt'))) problems.push('escape.txt was written outside the folder');
     await again();
 
+    // A tar with no end marker is said before Unpack; a download mark that could not be put on, after it.
+    const engine = require('../src/engine.cjs');
+    const extract = engine.extract;
+    const block = (name, body) => {
+      const head = Buffer.alloc(512);
+      head.write(name); head.write('0000644\0', 100); head.write(body.length.toString(8).padStart(11, '0') + '\0', 124); head.write('        ', 148); head.write('0', 156);
+      head.write(head.reduce((sum, b) => sum + b, 0).toString(8).padStart(6, '0') + '\0 ', 148);
+      return Buffer.concat([head, body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
+    };
+    const small = block('one.txt', Buffer.from('one'));
+    for (const [name, end, says] of [['whole.tar', Buffer.alloc(1024), false], ['no-end.tar', Buffer.alloc(0), true]]) {
+      fs.writeFileSync(path.join(base, name), Buffer.concat([small, end]));
+      await drop([path.join(base, name)]);
+      await landed(name);
+      const said = await js(`document.getElementById('open-notes').textContent`);
+      if (/no end marker/.test(said) !== says) problems.push(`${name}: the missing end marker should ${says ? '' : 'not '}be said: ${said}`);
+      engine.extract = async (...args) => ({ ...(await extract(...args)), unmarked: says });
+      await js(`document.getElementById('open-go').click()`);
+      await done();
+      engine.extract = extract;
+      const notes = (await card()).notes.join(' ');
+      // After the run the card is a warning and says why, not plain success.
+      const warned = await js(`document.querySelector('#run .k-run-done').classList.contains('over')`);
+      if (warned !== says || /no end marker/.test(notes) !== says) problems.push(`${name}: after unpacking, over=${warned} and the card says: ${notes}`);
+      if (/marked as downloaded/.test(notes) !== says) problems.push(`${name}: the download mark should ${says ? '' : 'not '}be said: ${notes}`);
+      await again();
+    }
+
+    // Stopped part way through an unpack: the finished files are kept, and it says how many and where.
+    fs.writeFileSync(path.join(base, 'long.tar'), Buffer.concat([small, ...Array.from({ length: 40 }, (_, i) => block(`big${i}.bin`, crypto.randomBytes(8 << 20))), Buffer.alloc(1024)]));
+    await drop([path.join(base, 'long.tar')]);
+    await landed('long.tar');
+    let pressed = false;
+    engine.extract = (file, into, o) => extract(file, into, { ...o, onProgress: (at) => {
+      if (/^big3/.test(at.entry) && !pressed) { pressed = true; js(`document.getElementById('cancel').click()`); }
+      o.onProgress(at);
+    } });
+    await js(`document.getElementById('open-go').click()`);
+    await until(`document.getElementById('stopped-note').textContent !== '' || document.getElementById('run').dataset.state === 'done'`);
+    engine.extract = extract;
+    const kept = fs.existsSync(path.join(base, 'long')) ? fs.readdirSync(path.join(base, 'long')).length : 0;
+    const half = await js(`({ note: document.getElementById('stopped-note').textContent, next: document.getElementById('open-destination').textContent })`);
+    if (kept < 2 || half.note !== `Stopped. ${kept} files were saved in long.`) problems.push(`a stopped unpack should say what was kept (${kept} files): ${half.note}`);
+    if (!/called long 2\./.test(half.next)) problems.push('after a stop the next folder has another name: ' + half.next);
+    await again();
+
     // 3. Making: what will be left out is said before Make; after it, the
     // title says it was partly done, how many files went in, and Make is off.
     if (process.platform !== 'win32' && process.getuid && process.getuid() !== 0) {
@@ -755,6 +802,267 @@ async function checkDoneScreens(win) {
   } catch (err) {
     problems.push('done screens: ' + (err && err.stack || err));
   } finally {
+    try { cdp.detach(); } catch (e) { /* already detached */ }
+    removeQuietly(base);
+  }
+}
+
+/* --- the boxes change what is said before the run ------------------------ */
+
+async function checkBoxes(win) {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justzip-boxes-')));
+  const cdp = win.webContents.debugger;
+  cdp.attach('1.3');
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (test) => { for (let i = 0; i < 100; i++) { if (await js(`!!(${test})`)) return true; await wait(50); } return false; };
+  const drop = async (...paths) => {
+    await js(`document.getElementById('again').click()`);
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: paths, dragOperationsMask: 1 } });
+    }
+    await until(`document.getElementById('start').classList.contains('landed')`);
+  };
+  const tick = (id) => js(`document.getElementById(${JSON.stringify(id)}).click()`);
+  const make = () => js(`({ facts: document.querySelector('#start .k-file-facts').textContent, notes: document.getElementById('make-notes').textContent, off: document.getElementById('make-go').disabled })`);
+  const open = () => js(`document.getElementById('open-notes').textContent`);
+  const engine = require('../src/engine.cjs');
+  const scan = engine.scan;
+  try {
+    const mixed = path.join(base, 'mixed');
+    fs.mkdirSync(mixed);
+    fs.writeFileSync(path.join(mixed, 'a.txt'), 'aaa');
+    fs.writeFileSync(path.join(mixed, '.DS_Store'), 'j');
+
+    // A lone junk file can be packed once it is kept.
+    await drop(path.join(mixed, '.DS_Store'));
+    let now = await make();
+    if (!now.off || !/^0 files/.test(now.facts)) problems.push('boxes: a lone .DS_Store: ' + JSON.stringify(now));
+    await tick('keep-junk');
+    await until(`!document.getElementById('make-go').disabled`);
+    now = await make();
+    if (now.off || !/^1 file,/.test(now.facts) || now.notes !== '') problems.push('boxes: keep ticked on a lone .DS_Store: ' + JSON.stringify(now));
+    await tick('keep-junk');
+    await until(`document.getElementById('make-go').disabled`);
+    if (!(await make()).off) problems.push('boxes: keep unticked again should turn Make off');
+
+    // Chosen with the box already ticked, the window says so from the start.
+    await tick('keep-junk');
+    await drop(mixed);
+    now = await make();
+    if (!/^2 files,/.test(now.facts) || now.notes !== '') problems.push('boxes: chosen with keep ticked: ' + JSON.stringify(now));
+    await tick('keep-junk');
+
+    // Ticking and unticking reads a folder once for each answer, and the slow older answer does not win.
+    let reads = 0;
+    engine.scan = async (paths, o) => { reads++; if (o && o.keepJunk) await wait(600); return scan(paths, o); };
+    await drop(mixed);
+    await tick('keep-junk');
+    await wait(50);
+    await tick('keep-junk');
+    await wait(900);
+    now = await make();
+    if (!/^1 file,/.test(now.facts) || !/left out as junk/.test(now.notes)) problems.push('boxes: a slow older answer was shown: ' + JSON.stringify(now));
+    await tick('keep-junk');
+    await until(`/^2 files,/.test(document.querySelector('#start .k-file-facts').textContent)`);
+    await tick('keep-junk');
+    await until(`/^1 file,/.test(document.querySelector('#start .k-file-facts').textContent)`);
+    if (reads !== 2) problems.push(`boxes: the folder was read ${reads} times for two answers`);
+    engine.scan = scan;
+
+    // Names Windows refuses: renamed, said before the run. (Windows cannot make such a file.)
+    if (process.platform !== 'win32') {
+      const names = path.join(base, 'names');
+      fs.mkdirSync(names);
+      fs.writeFileSync(path.join(names, 'what?.txt'), 'b');
+      await drop(names);
+      if (!/Windows will refuse this name/.test((await make()).notes)) problems.push('boxes: the refused name is not said: ' + (await make()).notes);
+      await tick('portable');
+      await until(`/renamed to/.test(document.getElementById('make-notes').textContent)`);
+      now = await make();
+      if (!/names\/what\?\.txt: renamed to names\/what_\.txt/.test(now.notes) || /refuse/.test(now.notes)) problems.push('boxes: rename ticked: ' + now.notes);
+      await tick('portable');
+    }
+
+    // More names than four: the finished card says there are more, after a make and after an unpack.
+    const more = () => js(`[...document.querySelectorAll('#done-notes li')].map((n) => n.textContent)`);
+    if (process.platform !== 'win32') {
+      const six = path.join(base, 'six');
+      fs.mkdirSync(six);
+      for (let i = 1; i <= 6; i++) fs.writeFileSync(path.join(six, `what? ${i}.txt`), 'b');
+      await drop(six);
+      await js(`document.getElementById('make-go').click()`);
+      await until(`document.getElementById('run').dataset.state === 'done'`);
+      const said = await more();
+      if (said.length !== 5 || said[4] !== 'And 2 more names like that.') problems.push('after a make with six refused names: ' + JSON.stringify(said));
+    }
+    // An unpack renames names only on Windows, so the card is handed such a result.
+    await js(`renderDone('open', { name: 'six', path: '/six', files: 6, directories: 0, bytes: 6, folderMade: true, skipped: [], warnings: Array.from({ length: 6 }, (_, i) => ({ name: 'n' + i, detail: 'renamed' })) })`);
+    const after = await more();
+    if (after.length !== 5 || after[4] !== 'And 2 more names like that.') problems.push('after an unpack with six renamed names: ' + JSON.stringify(after));
+
+    // Two names that differ only in capitals: the second is marked and counted before Unpack.
+    if (['darwin', 'win32'].includes(process.platform)) {
+      miniZip(path.join(base, 'caps.zip'), [{ name: 'a.txt', data: 'one' }, { name: 'A.TXT', data: 'two' }]);
+      await drop(path.join(base, 'caps.zip'));
+      const rows = await js(`[...document.querySelectorAll('#open-listing li')].map((n) => n.classList.contains('refused'))`);
+      if (rows.join() !== 'false,true' || !/1 will be left out: .*a\.txt\. A\.TXT\./.test(await open())) problems.push('names differing in capitals: ' + JSON.stringify(rows) + ' ' + await open());
+    }
+
+    // An entry past the 500 the listing shows is still counted in what will be left out.
+    miniZip(path.join(base, 'long.zip'), [...Array.from({ length: 501 }, (_, i) => ({ name: `f${i}`, data: 'x' })), { name: 'locked.txt', data: 'x', encrypted: true }]);
+    await drop(path.join(base, 'long.zip'));
+    if (!/1 will be left out: .*locked\.txt\./.test(await open())) problems.push('an entry left out past the listed ones is not said: ' + await open());
+
+    // Unpacking: with junk kept, nothing is said to be left behind.
+    miniZip(path.join(base, 'junk.zip'), [{ name: 'a.txt', data: 'one' }, { name: '.DS_Store', data: 'j' }]);
+    await drop(path.join(base, 'junk.zip'));
+    if (!/left behind/.test(await open())) problems.push('boxes: the junk note is missing');
+    await tick('keep-junk-out');
+    await until(`!/left behind/.test(document.getElementById('open-notes').textContent)`);
+    if (/left behind|left out/.test(await open())) problems.push('boxes: keep ticked when unpacking: ' + await open());
+    await tick('keep-junk-out');
+    await until(`/left behind/.test(document.getElementById('open-notes').textContent)`);
+    if (!/left behind/.test(await open())) problems.push('boxes: keep unticked again when unpacking: ' + await open());
+    await js(`document.getElementById('again').click()`);
+  } catch (err) {
+    problems.push('boxes: ' + (err && err.stack || err));
+  } finally {
+    engine.scan = scan;
+    try { cdp.detach(); } catch (e) { /* already detached */ }
+    removeQuietly(base);
+  }
+}
+
+/* --- Check it: is the archive whole --------------------------------------- */
+
+async function checkTheCheck(win) {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'justzip-check-')));
+  const cdp = win.webContents.debugger;
+  cdp.attach('1.3');
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const until = async (test) => { for (let i = 0; i < 200; i++) { if (await js(`!!(${test})`)) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
+  const drop = async (file) => {
+    await js(`document.getElementById('again').click()`);
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: [file], dragOperationsMask: 1 } });
+    }
+    await until(`document.getElementById('start').classList.contains('landed')`);
+  };
+  const run = async (file) => {
+    await drop(path.join(base, file));
+    await js(`document.getElementById('check-go').click()`);
+    await until(`['done', 'failed'].includes(document.getElementById('run').dataset.state)`);
+    return js(`(() => { const q = (s) => (document.querySelector(s) || {}).textContent || ''; return {
+      state: document.getElementById('run').dataset.state,
+      title: q('#run .k-run-done-title'), detail: q('#run .k-run-done-detail'), failed: q('#run .k-error'),
+      over: !!document.querySelector('#run .k-run-done.over'),
+      reveal: document.getElementById('reveal').getClientRects().length > 0,
+      notes: [...document.querySelectorAll('#done-notes li')].map((n) => n.textContent),
+      unpack: !document.getElementById('open-go').disabled,
+    }; })()`);
+  };
+  const expect = (name, got, want) => {
+    for (const [key, value] of Object.entries(want)) {
+      const ok = value instanceof RegExp ? value.test(Array.isArray(got[key]) ? got[key].join(' | ') : got[key]) : got[key] === value;
+      if (!ok) problems.push(`check ${name}: ${key} is ${JSON.stringify(got[key])}`);
+    }
+  };
+  const engine = require('../src/engine.cjs');
+  const verify = engine.verify;
+  try {
+    const two = [{ name: 'a.txt', data: 'alpha' }, { name: 'b.txt', data: 'beta' }];
+    miniZip(path.join(base, 'whole.zip'), two);
+    const bytes = fs.readFileSync(path.join(base, 'whole.zip'));
+    bytes[bytes.indexOf('alpha')] ^= 1;
+    fs.writeFileSync(path.join(base, 'bad.zip'), bytes);
+    miniZip(path.join(base, 'many.zip'), Array.from({ length: 11 }, (_, i) => ({ name: `f${i}.txt`, data: 'x', encrypted: true })));
+    miniZip(path.join(base, 'part.zip'), [two[0], { name: 'locked.txt', data: 'x', encrypted: true }]);
+    miniZip(path.join(base, 'none.zip'), []);
+    const block = Buffer.alloc(512);
+    block.write('one.txt'); block.write('0000644\0', 100); block.write('00000000000\0', 124); block.write('        ', 148); block.write('0', 156);
+    block.write(block.reduce((sum, b) => sum + b, 0).toString(8).padStart(6, '0') + '\0 ', 148);
+    fs.writeFileSync(path.join(base, 'whole.tar'), Buffer.concat([block, Buffer.alloc(1024)]));
+    fs.writeFileSync(path.join(base, 'noend.tar'), block);
+
+    // A newline after the end of a good .tar.gz is left alone.
+    fs.writeFileSync(path.join(base, 'tail.tar.gz'), Buffer.concat([require('node:zlib').gzipSync(Buffer.concat([block, Buffer.alloc(1024)])), Buffer.from('\n')]));
+    expect('a .tar.gz with a stray newline', await run('tail.tar.gz'), { state: 'done', title: 'Read to the end: tail.tar.gz', over: false });
+    // A sparse tar is refused as it comes in, by name, with nothing offered.
+    const sparse = Buffer.from(block);
+    sparse.write('S', 156);
+    sparse.write('        ', 148);
+    sparse.write(sparse.reduce((sum, b) => sum + b, 0).toString(8).padStart(6, '0') + '\0 ', 148);
+    fs.writeFileSync(path.join(base, 'sparse.tar'), Buffer.concat([sparse, Buffer.alloc(1024)]));
+    await js(`document.getElementById('again').click()`);
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: [path.join(base, 'sparse.tar')], dragOperationsMask: 1 } });
+    }
+    await until(`document.querySelector('#start .k-error').textContent !== ''`);
+    const refused = await js(`document.querySelector('#start .k-error').textContent`);
+    if (refused !== 'sparse.tar cannot be opened: this archive stores one.txt with its empty stretches left out, which this does not unpack. Use tar itself.') problems.push('a sparse tar: ' + refused);
+
+    const before = fs.readdirSync(base).sort().join();
+    let got = await run('whole.zip');
+    expect('a whole zip', got, { state: 'done', title: 'Whole: whole.zip', detail: '2 entries, every one matching its checksum.', over: false, reveal: false, unpack: true });
+    expect('a damaged zip', await run('bad.zip'), { title: 'Damaged: bad.zip', detail: '1 of 2 entries is not what the archive says it is.', over: true, reveal: false, notes: /^a\.txt: the contents do not match/ });
+    expect('a partly readable zip', await run('part.zip'), { title: 'Not all of it could be checked: part.zip', detail: /1 entry matched its checksum\. This does not say the archive is intact\./, over: true, notes: /locked\.txt: this entry is password protected/ });
+    expect('many unread entries', await run('many.zip'), { detail: /^Nothing was read\./, over: true, notes: /And 3 more names like that\.$/ });
+    expect('an empty zip', await run('none.zip'), { title: 'Nothing in it to read: none.zip', over: false });
+    expect('a whole tar', await run('whole.tar'), { title: 'Read to the end: whole.tar', detail: /1 entry was read to the end, though a tar stores no checksum to compare\./, over: false });
+    expect('a tar with no end marker', await run('noend.tar'), { over: true, notes: /This tar has no end marker/ });
+    if (fs.readdirSync(base).sort().join() !== before) problems.push('check wrote something: ' + fs.readdirSync(base).join(', '));
+
+    // Unpack it works straight after, without choosing the archive again.
+    await run('whole.zip');
+    await js(`document.getElementById('open-go').click()`);
+    await until(`/^Unpacked/.test((document.querySelector('#run .k-run-done-title') || {}).textContent)`);
+    if (!fs.existsSync(path.join(base, 'whole', 'a.txt'))) problems.push('check: Unpack it after a check did not unpack');
+
+    // A file cut short is damaged, in the engine's words.
+    fs.writeFileSync(path.join(base, 'cut.tar'), Buffer.concat([block.subarray(0, 512)]).subarray(0, 300));
+    await drop(path.join(base, 'whole.tar'));
+    fs.writeFileSync(path.join(base, 'whole.tar'), Buffer.concat([block, Buffer.alloc(100, 1)]));
+    await js(`document.getElementById('check-go').click()`);
+    await until(`document.getElementById('run').dataset.state === 'failed'`);
+    const failed = await js(`document.querySelector('#run .k-error').textContent`);
+    if (!/ends partway/.test(failed)) problems.push('check: a tar cut after it was opened: ' + failed);
+
+    // Cancel stops it, and it says so.
+    engine.verify = (file, o) => verify(file, { ...o, onProgress: () => {} }).then(() => new Promise((resolve, reject) => {
+      const wait = setInterval(() => { if (o.ctl.cancelled) { clearInterval(wait); reject(new Error('cancelled')); } }, 20);
+    }));
+    await drop(path.join(base, 'whole.zip'));
+    await js(`document.getElementById('check-go').click()`);
+    await until(`document.getElementById('run').dataset.state === 'working'`);
+    await js(`document.getElementById('cancel').click()`);
+    await until(`document.getElementById('run').dataset.state === 'idle'`);
+    const stopped = await js(`document.getElementById('stopped-note').textContent`);
+    if (stopped !== 'Stopped.') problems.push('check: a stopped check says ' + JSON.stringify(stopped));
+    await js(`document.getElementById('again').click()`);
+
+    // An archive being made and stopped after that says what a stopped make says.
+    // Cancel comes while the files are still being read: nothing may be written after it.
+    const { scan } = engine;
+    engine.scan = async (...a) => { const found = await scan(...a); await new Promise((r) => setTimeout(r, 1500)); return found; };
+    try {
+      const loose = path.join(base, 'loose.txt');
+      fs.writeFileSync(loose, 'hello');
+      await drop(loose);
+      await until(`(() => { const go = document.getElementById('make-go'); return !go.disabled && go.getBoundingClientRect().height > 0; })()`);   // read and ready first
+      await js(`document.getElementById('make-go').click()`);
+      await until(`document.getElementById('run').dataset.state === 'working'`);
+      await js(`document.getElementById('cancel').click()`);
+      await until(`document.getElementById('run').dataset.state === 'idle' && document.getElementById('stopped-note').textContent !== ''`);
+      const note = await js(`document.getElementById('stopped-note').textContent`);
+      if (note !== 'Stopped. Nothing half made was left behind.') problems.push('a make stopped after a check says ' + JSON.stringify(note));
+    } finally { engine.scan = scan; }
+    if (fs.readdirSync(base).some((f) => /^loose.*\.zip$/.test(f))) problems.push('a make stopped while it was still reading made the archive anyway');
+    await js(`document.getElementById('again').click()`);
+  } catch (err) {
+    problems.push('check: ' + (err && err.stack || err));
+  } finally {
+    engine.verify = verify;
     try { cdp.detach(); } catch (e) { /* already detached */ }
     removeQuietly(base);
   }
@@ -858,6 +1166,11 @@ async function checkYourTurn(win) {
     if (!belt.take(['app', '--belt-turn', c.file])) problems.push('turn: the archive handoff was refused');
     await open();
     if (!(await landed())) problems.push('turn: the handed archive did not load');
+    await js(`document.getElementById('check-go').click()`);
+    await until(`document.getElementById('run').dataset.state === 'done'`);
+    if (!(await bar()).done) problems.push('turn: a check woke Done, and a check makes nothing');
+    if (fs.readdirSync(c.h.workDir).length) problems.push('turn: a check left something in the flow\'s folder');
+    await js(`run.reset()`);
     await js(`document.getElementById('open-go').click()`);
     if (!(await until(`document.getElementById('run').dataset.state === 'done'`))) problems.push('turn: the archive was not unpacked');
     const out = fs.readdirSync(c.h.workDir);
@@ -933,7 +1246,27 @@ async function checkLanguageSwitch(win) {
     if (kept.state !== 'done' || !kept.where || !kept.where.includes(path.join(base, 'note.zip'))) {
       problems.push('switching language on the done screen dropped where the archive went: ' + JSON.stringify(kept) + ' (was ' + where + ')');
     }
-    // Sizes are written the way the window's language writes numbers.
+    // A check's result is kept too.
+    await js(`document.getElementById('again').click()`);
+    miniZip(path.join(base, 'kept.zip'), [{ name: 'a.txt', data: 'one' }]);
+    main.allowMedia([path.join(base, 'kept.zip')]);
+    const cdp3 = win.webContents.debugger;
+    cdp3.attach('1.3');
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await cdp3.sendCommand('Input.dispatchDragEvent', { type, x: 360, y: 300, data: { items: [], files: [path.join(base, 'kept.zip')], dragOperationsMask: 1 } });
+    }
+    cdp3.detach();
+    await until(`document.getElementById('start').classList.contains('landed')`);
+    await js(`document.getElementById('check-go').click()`);
+    await until(`document.getElementById('run').dataset.state === 'done'`);
+    await pick('es');
+    await until(`document.documentElement.lang === 'es'`);
+    await until(`document.getElementById('run').dataset.state === 'done' && !!(document.querySelector('#run .k-run-done-title') || {}).textContent`);
+    const checked = await js(`(() => ({ title: (document.querySelector('#run .k-run-done-title') || {}).textContent, reveal: document.getElementById('reveal').getClientRects().length > 0 }))()`);
+    if (!/kept\.zip/.test(checked.title || '') || checked.reveal) problems.push('switching language after a check: ' + JSON.stringify(checked));
+    await pick('de');
+    await until(`document.documentElement.lang === 'de'`);
+
     await js(`document.getElementById('again').click()`);
     fs.writeFileSync(path.join(base, 'sized.txt'), 'z'.repeat(1500));
     const cdp2 = win.webContents.debugger;
@@ -1132,6 +1465,8 @@ app.whenReady().then(async () => {
 
   await checkTheWindow(win);
   await checkDoneScreens(win);
+  await checkBoxes(win);
+  await checkTheCheck(win);
   await checkFit(win);
   await checkYourTurn(win);
   await checkLanguageSwitch(win);

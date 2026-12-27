@@ -8,8 +8,7 @@
  * measurably right: derived clearances asserted against the render, one light
  * direction, the family width band, the tile exact. Round 6 put that zipper onto
  * a folder and left it half done, mid-zip, with the run split open ahead of the
- * slider. FOUR are kept beside this one, make-icon.round1.mjs, make-icon.chain.mjs,
- * make-icon.split.mjs and make-icon.sticker.mjs, and nothing builds from any of them.
+ * slider. The rejected drawings are in this repository's history (before kit 1.9.0).
  *
  * WHY A FOLDER AT ALL. The tool sheet exempts this tool from working hard,
  * because "Just Zip" finishes its own sentence, and that exemption is what let

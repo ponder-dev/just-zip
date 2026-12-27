@@ -1,7 +1,7 @@
 {
   "{after}, down from {before}, {percent} percent smaller": {
     "where": [
-      "src/plan.js:891"
+      "src/plan.js:911"
     ],
     "context": [
       "if (percent > 0) return planWords.t('{after}, down from {before}, {percent} percent smaller', { after: humanSize(after), before: humanSize(before), percent });"
@@ -9,7 +9,7 @@
   },
   "{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index": {
     "where": [
-      "src/plan.js:893"
+      "src/plan.js:913"
     ],
     "context": [
       "return planWords.t('{after}, more than the {before} of the files themselves: an archive of small files is mostly its own index', { after: humanSize(after), before: humanSize(before) });"
@@ -17,7 +17,7 @@
   },
   "{after}, which is no smaller: this content is already compressed": {
     "where": [
-      "src/plan.js:895"
+      "src/plan.js:915"
     ],
     "context": [
       "return planWords.t('{after}, which is no smaller: this content is already compressed', { after: humanSize(after) });"
@@ -41,7 +41,7 @@
   },
   "{n} B": {
     "where": [
-      "src/plan.js:863"
+      "src/plan.js:883"
     ],
     "context": [
       "if (n < 1000) return planWords.t('{n} B', { n: num(n, 0) });"
@@ -49,7 +49,7 @@
   },
   "{n} entry has a name that points outside the folder it would be extracted into. It is refused.|{n} entries have names that point outside the folder they would be extracted into. They are refused.": {
     "where": [
-      "src/engine.cjs:1334"
+      "src/engine.cjs:1498"
     ],
     "context": [
       "message: words().tn(unsafe.length,"
@@ -57,7 +57,7 @@
   },
   "{n} entry is a link rather than a file. A link is a second way out of the folder, so it is not created.|{n} entries are links rather than a file. A link is a second way out of the folder, so it is not created.": {
     "where": [
-      "src/engine.cjs:1370"
+      "src/engine.cjs:1534"
     ],
     "context": [
       "message: words().tn(links.length,"
@@ -65,23 +65,39 @@
   },
   "{n} entry is password protected, and this tool does not handle passwords.|{n} entries are password protected, and this tool does not handle passwords.": {
     "where": [
-      "src/engine.cjs:1382"
+      "src/engine.cjs:1546"
     ],
     "context": [
       "message: words().tn(locked.length,"
     ]
   },
+  "{n} entry matched its checksum.|{n} entries, every one matching its checksum.": {
+    "where": [
+      "src/renderer/app.js:497"
+    ],
+    "context": [
+      "? tn(checked, '{n} entry matched its checksum.', '{n} entries, every one matching its checksum.')"
+    ]
+  },
   "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
     "where": [
-      "src/engine.cjs:1394"
+      "src/engine.cjs:1558"
     ],
     "context": [
       "message: words().tn(foreign.length,"
     ]
   },
+  "{n} entry was read to the end, though a tar stores no checksum to compare.|{n} entries, every one read to the end, though a tar stores no checksum to compare.": {
+    "where": [
+      "src/renderer/app.js:498"
+    ],
+    "context": [
+      ": tn(checked, '{n} entry was read to the end, though a tar stores no checksum to compare.', '{n} entries, every one read to the end, though a tar stores no checksum to compare.');"
+    ]
+  },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
     "where": [
-      "src/renderer/app.js:564"
+      "src/renderer/app.js:669"
     ],
     "context": [
       "detail = tn(result.files, '{n} file and {folders}, {size}.', '{n} files and {folders}, {size}.', {"
@@ -89,7 +105,7 @@
   },
   "{n} file left out as junk: {names} and more.|{n} files left out as junk: {names} and more.": {
     "where": [
-      "src/renderer/app.js:295"
+      "src/renderer/app.js:335"
     ],
     "context": [
       "? tn(junk.length, '{n} file left out as junk: {names} and more.', '{n} files left out as junk: {names} and more.', { names })"
@@ -97,7 +113,7 @@
   },
   "{n} file left out as junk: {names}.|{n} files left out as junk: {names}.": {
     "where": [
-      "src/renderer/app.js:296"
+      "src/renderer/app.js:336"
     ],
     "context": [
       ": tn(junk.length, '{n} file left out as junk: {names}.', '{n} files left out as junk: {names}.', { names }));"
@@ -105,7 +121,7 @@
   },
   "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
     "where": [
-      "src/renderer/app.js:544"
+      "src/renderer/app.js:649"
     ],
     "context": [
       "? tn(result.files, '{n} file went in, and the archive is {size}', '{n} files went in, and the archive is {size}', { size: result.saving })"
@@ -113,7 +129,7 @@
   },
   "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
     "where": [
-      "src/renderer/app.js:545"
+      "src/renderer/app.js:650"
     ],
     "context": [
       ": tn(result.files, '{n} file went in. Everything in it is empty, so there is nothing to compare.', '{n} files went in. Everything in it is empty, so there is nothing to compare.');"
@@ -121,7 +137,7 @@
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
     "where": [
-      "src/renderer/app.js:352"
+      "src/renderer/app.js:395"
     ],
     "context": [
       "facts: tn(seen.files, '{n} file, {size} once unpacked, from {archive}', '{n} files, {size} once unpacked, from {archive}', {"
@@ -129,7 +145,7 @@
   },
   "{n} folder|{n} folders": {
     "where": [
-      "src/renderer/app.js:565"
+      "src/renderer/app.js:670"
     ],
     "context": [
       "folders: tn(result.directories, '{n} folder', '{n} folders'), size: plan.humanSize(result.bytes),"
@@ -137,7 +153,7 @@
   },
   "{n} GB": {
     "where": [
-      "src/plan.js:870"
+      "src/plan.js:890"
     ],
     "context": [
       "if (unit === 2) return planWords.t('{n} GB', { n: shown });"
@@ -145,7 +161,7 @@
   },
   "{n} KB": {
     "where": [
-      "src/plan.js:868"
+      "src/plan.js:888"
     ],
     "context": [
       "if (unit === 0) return planWords.t('{n} KB', { n: shown });"
@@ -153,7 +169,7 @@
   },
   "{n} left out: {detail}. {names} and more.|{n} left out: {detail}. {names} and more.": {
     "where": [
-      "src/renderer/app.js:502"
+      "src/renderer/app.js:606"
     ],
     "context": [
       "? tn(items.length, '{n} left out: {detail}. {names} and more.', '{n} left out: {detail}. {names} and more.', { detail, names })"
@@ -161,7 +177,7 @@
   },
   "{n} left out: {detail}. {names}.|{n} left out: {detail}. {names}.": {
     "where": [
-      "src/renderer/app.js:503"
+      "src/renderer/app.js:607"
     ],
     "context": [
       ": tn(items.length, '{n} left out: {detail}. {names}.', '{n} left out: {detail}. {names}.', { detail, names }));"
@@ -169,7 +185,7 @@
   },
   "{n} link is left out, and what it points at is not pulled in.|{n} links are left out, and what they point at is not pulled in.": {
     "where": [
-      "src/renderer/app.js:299"
+      "src/renderer/app.js:339"
     ],
     "context": [
       "if (links.length) lines.push(tn(links.length, '{n} link is left out, and what it points at is not pulled in.', '{n} links are left out, and what they point at is not pulled in.'));"
@@ -177,7 +193,7 @@
   },
   "{n} MB": {
     "where": [
-      "src/plan.js:869"
+      "src/plan.js:889"
     ],
     "context": [
       "if (unit === 1) return planWords.t('{n} MB', { n: shown });"
@@ -185,7 +201,7 @@
   },
   "{n} name cannot exist on Windows, and is written under a changed name when extracted there.|{n} names cannot exist on Windows, and are written under changed names when extracted there.": {
     "where": [
-      "src/engine.cjs:1346"
+      "src/engine.cjs:1510"
     ],
     "context": [
       "message: words().tn(hostile.length,"
@@ -193,15 +209,23 @@
   },
   "{n} name was stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.|{n} names were stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.": {
     "where": [
-      "src/engine.cjs:1358"
+      "src/engine.cjs:1522"
     ],
     "context": [
       "message: words().tn(mangled.length,"
     ]
   },
+  "{n} of {total} entries is not what the archive says it is.|{n} of {total} entries are not what the archive says they are.": {
+    "where": [
+      "src/renderer/app.js:502"
+    ],
+    "context": [
+      "detail = tn(problems.length, '{n} of {total} entries is not what the archive says it is.', '{n} of {total} entries are not what the archive says they are.', { total: checked + problems.length });"
+    ]
+  },
   "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
     "where": [
-      "src/engine.cjs:1322"
+      "src/engine.cjs:1486"
     ],
     "context": [
       "message: words().tn(junk.length,"
@@ -209,7 +233,7 @@
   },
   "{n} TB": {
     "where": [
-      "src/plan.js:871"
+      "src/plan.js:891"
     ],
     "context": [
       "return planWords.t('{n} TB', { n: shown });"
@@ -217,7 +241,7 @@
   },
   "{n} will be left out: {detail}. {names} and more.|{n} will be left out: {detail}. {names} and more.": {
     "where": [
-      "src/renderer/app.js:498"
+      "src/renderer/app.js:602"
     ],
     "context": [
       "? tn(items.length, '{n} will be left out: {detail}. {names} and more.', '{n} will be left out: {detail}. {names} and more.', { detail, names })"
@@ -225,7 +249,7 @@
   },
   "{n} will be left out: {detail}. {names}.|{n} will be left out: {detail}. {names}.": {
     "where": [
-      "src/renderer/app.js:499"
+      "src/renderer/app.js:603"
     ],
     "context": [
       ": tn(items.length, '{n} will be left out: {detail}. {names}.', '{n} will be left out: {detail}. {names}.', { detail, names }));"
@@ -233,7 +257,7 @@
   },
   "{name} appeared while the archive was being written, and nothing here writes over a file that exists": {
     "where": [
-      "src/engine.cjs:696"
+      "src/engine.cjs:698"
     ],
     "context": [
       "throw new Error(words().t('{name} appeared while the archive was being written, and nothing here writes over a file that exists', { name: path.basename(target) }));"
@@ -241,7 +265,7 @@
   },
   "{name} cannot be created, because something that is not a folder is in the way": {
     "where": [
-      "src/engine.cjs:1503"
+      "src/engine.cjs:1698"
     ],
     "context": [
       "if (!stat.isDirectory()) throw new Error(words().t('{name} cannot be created, because something that is not a folder is in the way', { name: relative }));"
@@ -249,7 +273,7 @@
   },
   "{name} cannot be opened: {reason}.": {
     "where": [
-      "src/main.cjs:474"
+      "src/main.cjs:312"
     ],
     "context": [
       "return { mode: 'broken', name: path.basename(list[0]), message: words.t('{name} cannot be opened: {reason}.', { name: path.basename(list[0]), reason: plainReason(err) }) };"
@@ -257,7 +281,7 @@
   },
   "{name} cannot be read: {reason}": {
     "where": [
-      "src/engine.cjs:1277"
+      "src/engine.cjs:1441"
     ],
     "context": [
       "return Object.assign(new Error(words().t('{name} cannot be read: {reason}', { name: path.basename(file), reason: whyUnreadable(err) })), { code: 'unreadable' });"
@@ -265,7 +289,7 @@
   },
   "{name} cannot be written: {reason}": {
     "where": [
-      "src/engine.cjs:550"
+      "src/engine.cjs:552"
     ],
     "context": [
       "new Error(words().t('{name} cannot be written: {reason}', { name: path.basename(target), reason: whyUnwritable(err) })),"
@@ -273,7 +297,7 @@
   },
   "{name} does not match the checksum stored with it, so the archive is damaged and this extraction is incomplete": {
     "where": [
-      "src/engine.cjs:1612"
+      "src/engine.cjs:1841"
     ],
     "context": [
       "throw new Error(words().t('{name} does not match the checksum stored with it, so the archive is damaged and this extraction is incomplete', { name: item.name }));"
@@ -281,7 +305,7 @@
   },
   "{name} grew while it was being read, and is now too big for the entry made for it, so nothing was kept": {
     "where": [
-      "src/engine.cjs:649"
+      "src/engine.cjs:651"
     ],
     "context": [
       "throw new Error(words().t('{name} grew while it was being read, and is now too big for the entry made for it, so nothing was kept', { name: entry.name }));"
@@ -289,7 +313,7 @@
   },
   "{name} holds more than the {size} bytes the archive says, so the archive is damaged or hostile and nothing was kept": {
     "where": [
-      "src/engine.cjs:1598"
+      "src/engine.cjs:1827"
     ],
     "context": [
       "done(new Error(words().t('{name} holds more than the {size} bytes the archive says, so the archive is damaged or hostile and nothing was kept', { name: item.name, size: entry.size })));"
@@ -297,7 +321,7 @@
   },
   "{name} is already there, and nothing here writes into a folder that exists": {
     "where": [
-      "src/engine.cjs:1544"
+      "src/engine.cjs:1741"
     ],
     "context": [
       "throw new Error(words().t('{name} is already there, and nothing here writes into a folder that exists', { name: path.basename(root) }));"
@@ -305,7 +329,7 @@
   },
   "{name} is already there, and nothing here writes over a file that exists": {
     "where": [
-      "src/engine.cjs:574"
+      "src/engine.cjs:576"
     ],
     "context": [
       "throw new Error(words().t('{name} is already there, and nothing here writes over a file that exists', { name: path.basename(target) }));"
@@ -313,7 +337,7 @@
   },
   "{name} is empty: it has 0 bytes, which usually means the download failed": {
     "where": [
-      "src/engine.cjs:1266"
+      "src/engine.cjs:1430"
     ],
     "context": [
       "throw Object.assign(new Error(words().t('{name} is empty: it has 0 bytes, which usually means the download failed', { name: path.basename(file) })), { code: 'damaged' });"
@@ -321,7 +345,7 @@
   },
   "{name} is not a gzip file, so it is not a .tar.gz: it may be text or a web page saved under the wrong name": {
     "where": [
-      "src/engine.cjs:1204"
+      "src/engine.cjs:1365"
     ],
     "context": [
       "throw Object.assign(new Error(words().t('{name} is not a gzip file, so it is not a .tar.gz: it may be text or a web page saved under the wrong name', { name: path.basename(file) })), { code: 'not-an-archive' });"
@@ -329,7 +353,7 @@
   },
   "{name} is not an archive this tool reads. It reads .zip, .tar.gz, .tgz and .tar.": {
     "where": [
-      "src/engine.cjs:1297"
+      "src/engine.cjs:1461"
     ],
     "context": [
       "throw Object.assign(new Error(words().t('{name} is not an archive this tool reads. It reads .zip, .tar.gz, .tgz and .tar.', { name: path.basename(file) })), { code: 'not-an-archive' });"
@@ -337,7 +361,7 @@
   },
   "{name} uses compression method {method}, which needs software this tool does not carry": {
     "where": [
-      "src/engine.cjs:963"
+      "src/engine.cjs:1019"
     ],
     "context": [
       "throw new Error(words().t('{name} uses compression method {method}, which needs software this tool does not carry', { name: entry.name, method: entry.methodCode }));"
@@ -345,7 +369,7 @@
   },
   "{name} would be written outside the folder it was extracted into, so nothing was written": {
     "where": [
-      "src/engine.cjs:1562"
+      "src/engine.cjs:1766"
     ],
     "context": [
       "throw new Error(words().t('{name} would be written outside the folder it was extracted into, so nothing was written', { name: item.name }));"
@@ -353,17 +377,19 @@
   },
   "{name}: {detail}.": {
     "where": [
-      "src/renderer/app.js:303",
-      "src/renderer/app.js:524"
+      "src/renderer/app.js:343",
+      "src/renderer/app.js:514",
+      "src/renderer/app.js:628"
     ],
     "context": [
       "for (const warning of seen.warnings.slice(0, 4)) lines.push(t('{name}: {detail}.', { name: warning.name, detail: warning.detail }));",
+      "const lines = named.slice(0, 8).map((item) => t('{name}: {detail}.', { name: item.name, detail: item.detail }));",
       "for (const warning of (warnings || []).slice(0, 4)) lines.push(t('{name}: {detail}.', { name: warning.name, detail: warning.detail }));"
     ]
   },
   "{name}: method {method}": {
     "where": [
-      "src/engine.cjs:1397"
+      "src/engine.cjs:1561"
     ],
     "context": [
       "examples: foreign.slice(0, 5).map((e) => words().t('{name}: method {method}', { name: e.name, method: e.methodCode })),"
@@ -379,7 +405,7 @@
   },
   "a link": {
     "where": [
-      "src/renderer/app.js:513"
+      "src/renderer/app.js:617"
     ],
     "context": [
       "link: t('a link'),"
@@ -387,15 +413,23 @@
   },
   "a special entry": {
     "where": [
-      "src/renderer/app.js:514"
+      "src/renderer/app.js:618"
     ],
     "context": [
       "special: t('a special entry'),"
     ]
   },
+  "A tar has no index, so it is read through once before it is checked.": {
+    "where": [
+      "src/renderer/app.js:477"
+    ],
+    "context": [
+      "begin(t('Checking the archive'), looked.kind === 'zip' ? '' : t('A tar has no index, so it is read through once before it is checked.'));"
+    ]
+  },
   "A tar has no index, so it is read through once before the first file comes out.": {
     "where": [
-      "src/renderer/app.js:407"
+      "src/renderer/app.js:452"
     ],
     "context": [
       "begin(t('Unpacking the archive'), looked.kind === 'zip' ? '' : t('A tar has no index, so it is read through once before the first file comes out.'));"
@@ -411,7 +445,7 @@
   },
   "An empty folder was made: {path}": {
     "where": [
-      "src/renderer/app.js:560"
+      "src/renderer/app.js:665"
     ],
     "context": [
       "if (result.folderMade) lines.push(t('An empty folder was made: {path}', { path: result.path }));"
@@ -419,7 +453,7 @@
   },
   "And {n} more file not listed here. Unpacking takes it too.|And {n} more files not listed here. Unpacking takes them all.": {
     "where": [
-      "src/renderer/app.js:387"
+      "src/renderer/app.js:430"
     ],
     "context": [
       "more.textContent = tn(seen.truncated, 'And {n} more file not listed here. Unpacking takes it too.', 'And {n} more files not listed here. Unpacking takes them all.');"
@@ -427,10 +461,14 @@
   },
   "And {n} more name like that.|And {n} more names like that.": {
     "where": [
-      "src/renderer/app.js:304"
+      "src/renderer/app.js:344",
+      "src/renderer/app.js:515",
+      "src/renderer/app.js:629"
     ],
     "context": [
-      "if (seen.warnings.length > 4) lines.push(tn(seen.warnings.length - 4, 'And {n} more name like that.', 'And {n} more names like that.'));"
+      "if (seen.warnings.length > 4) lines.push(tn(seen.warnings.length - 4, 'And {n} more name like that.', 'And {n} more names like that.'));",
+      "if (named.length > 8) lines.push(tn(named.length - 8, 'And {n} more name like that.', 'And {n} more names like that.'));",
+      "if ((warnings || []).length > 4) lines.push(tn(warnings.length - 4, 'And {n} more name like that.', 'And {n} more names like that.'));"
     ]
   },
   "another entry already writes to {name}": {
@@ -443,7 +481,7 @@
   },
   "another program has it open": {
     "where": [
-      "src/engine.cjs:378"
+      "src/engine.cjs:380"
     ],
     "context": [
       "if (err.code === 'EBUSY') return words().t('another program has it open');"
@@ -451,7 +489,7 @@
   },
   "Archive made, but {n} thing was left out: {name}|Archive made, but {n} things were left out: {name}": {
     "where": [
-      "src/renderer/app.js:547"
+      "src/renderer/app.js:652"
     ],
     "context": [
       "? tn(left, 'Archive made, but {n} thing was left out: {name}', 'Archive made, but {n} things were left out: {name}', { name: result.name })"
@@ -459,7 +497,7 @@
   },
   "Archive made: {name}": {
     "where": [
-      "src/renderer/app.js:548"
+      "src/renderer/app.js:653"
     ],
     "context": [
       ": t('Archive made: {name}', { name: result.name });"
@@ -467,7 +505,7 @@
   },
   "Archives": {
     "where": [
-      "src/main.cjs:429"
+      "src/main.cjs:255"
     ],
     "context": [
       "filters: [{ name: words.t('Archives'), extensions: ['zip', 'tar', 'gz', 'tgz'] }],"
@@ -475,15 +513,31 @@
   },
   "cannot be read": {
     "where": [
-      "src/renderer/app.js:517"
+      "src/renderer/app.js:621"
     ],
     "context": [
       "method: t('cannot be read'),"
     ]
   },
+  "Check it": {
+    "where": [
+      "src/renderer/index.html:78"
+    ],
+    "context": [
+      "<button type=\"button\" class=\"btn btn-ghost\" id=\"check-go\" data-t>Check it</button>"
+    ]
+  },
+  "Checking the archive": {
+    "where": [
+      "src/renderer/app.js:477"
+    ],
+    "context": [
+      "begin(t('Checking the archive'), looked.kind === 'zip' ? '' : t('A tar has no index, so it is read through once before it is checked.'));"
+    ]
+  },
   "Compression": {
     "where": [
-      "src/renderer/app.js:146",
+      "src/renderer/app.js:148",
       "src/renderer/index.html:44"
     ],
     "context": [
@@ -493,16 +547,24 @@
   },
   "compression method {method} is not one this tool carries": {
     "where": [
-      "src/engine.cjs:1437"
+      "src/engine.cjs:1602"
     ],
     "context": [
       "unchecked.push({ name: entry.name, reason: 'method', detail: words().t('compression method {method} is not one this tool carries', { method: entry.methodCode }) });"
     ]
   },
+  "Damaged: {name}": {
+    "where": [
+      "src/renderer/app.js:501"
+    ],
+    "context": [
+      "title = t('Damaged: {name}', { name });"
+    ]
+  },
   "Drop files, a folder or an archive": {
     "where": [
-      "src/renderer/app.js:118",
-      "src/renderer/app.js:457"
+      "src/renderer/app.js:120",
+      "src/renderer/app.js:557"
     ],
     "context": [
       "say: t('Drop files, a folder or an archive'),",
@@ -511,7 +573,7 @@
   },
   "Drop files, a folder or an archive here": {
     "where": [
-      "src/renderer/app.js:68"
+      "src/renderer/app.js:70"
     ],
     "context": [
       "say: t('Drop files, a folder or an archive here'),"
@@ -519,7 +581,7 @@
   },
   "Every entry in it was left out, and the reasons are below.": {
     "where": [
-      "src/renderer/app.js:558"
+      "src/renderer/app.js:663"
     ],
     "context": [
       "detail = left ? t('Every entry in it was left out, and the reasons are below.') : t('There was nothing in it to unpack.');"
@@ -527,7 +589,7 @@
   },
   "Inside": {
     "where": [
-      "src/renderer/app.js:149"
+      "src/renderer/app.js:151"
     ],
     "context": [
       "const openTabs = Kit.tabs(el('open-tabs'), [['inside', t('Inside')], ['unpacking', t('Unpacking')]], {"
@@ -535,7 +597,7 @@
   },
   "it could not be opened": {
     "where": [
-      "src/engine.cjs:381"
+      "src/engine.cjs:383"
     ],
     "context": [
       "return err.code ? words().t('it could not be opened ({code})', { code: err.code }) : words().t('it could not be opened');"
@@ -543,7 +605,7 @@
   },
   "it could not be opened ({code})": {
     "where": [
-      "src/engine.cjs:381"
+      "src/engine.cjs:383"
     ],
     "context": [
       "return err.code ? words().t('it could not be opened ({code})', { code: err.code }) : words().t('it could not be opened');"
@@ -551,7 +613,7 @@
   },
   "it could not be read, and it may be damaged or not an archive at all": {
     "where": [
-      "src/main.cjs:148"
+      "src/main.cjs:117"
     ],
     "context": [
       "return words.t('it could not be read, and it may be damaged or not an archive at all');"
@@ -559,7 +621,7 @@
   },
   "it could not be written": {
     "where": [
-      "src/engine.cjs:391"
+      "src/engine.cjs:393"
     ],
     "context": [
       "return err.code ? words().t('it could not be written ({code})', { code: err.code }) : words().t('it could not be written');"
@@ -567,7 +629,7 @@
   },
   "it could not be written ({code})": {
     "where": [
-      "src/engine.cjs:391"
+      "src/engine.cjs:393"
     ],
     "context": [
       "return err.code ? words().t('it could not be written ({code})', { code: err.code }) : words().t('it could not be written');"
@@ -575,15 +637,15 @@
   },
   "it says {size} bytes and holds {held}": {
     "where": [
-      "src/engine.cjs:1454"
+      "src/engine.cjs:1624"
     ],
     "context": [
-      "if (size !== entry.size) problems.push({ name: entry.name, detail: words().t('it says {size} bytes and holds {held}', { size: entry.size, held: size }) });"
+      "if (!wholeSize(entry, size)) problems.push({ name: entry.name, detail: words().t('it says {size} bytes and holds {held}', { size: entry.size, held: size }) });"
     ]
   },
   "it went away while the folder was being read": {
     "where": [
-      "src/engine.cjs:379"
+      "src/engine.cjs:381"
     ],
     "context": [
       "if (err.code === 'ENOENT') return words().t('it went away while the folder was being read');"
@@ -591,18 +653,26 @@
   },
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": {
     "where": [
-      "src/renderer/app.js:396"
+      "src/renderer/app.js:443"
     ],
     "context": [
-      "el('open-destination').textContent = t('It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.', { name: seen.destination });"
+      "el('open-destination').textContent = t('It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.', { name });"
     ]
   },
   "It will be written beside them as {name}.": {
     "where": [
-      "src/renderer/app.js:159"
+      "src/renderer/app.js:161"
     ],
     "context": [
       "? t('It will be written beside them as {name}.', { name: looked.destination }) : '';"
+    ]
+  },
+  "its compressed data is damaged, so it cannot be read": {
+    "where": [
+      "src/engine.cjs:1619"
+    ],
+    "context": [
+      "problems.push({ name: entry.name, detail: String(err.code).startsWith('Z_') ? words().t('its compressed data is damaged, so it cannot be read') : err.message });"
     ]
   },
   "Keep .DS_Store, __MACOSX and the rest": {
@@ -617,7 +687,7 @@
   },
   "left behind by an operating system rather than put there on purpose": {
     "where": [
-      "src/engine.cjs:430",
+      "src/engine.cjs:432",
       "src/plan.js:661",
       "src/plan.js:796"
     ],
@@ -629,7 +699,7 @@
   },
   "left out": {
     "where": [
-      "src/renderer/app.js:518"
+      "src/renderer/app.js:622"
     ],
     "context": [
       "}[reason] || t('left out');"
@@ -637,7 +707,7 @@
   },
   "Light, quick": {
     "where": [
-      "src/renderer/app.js:254"
+      "src/renderer/app.js:283"
     ],
     "context": [
       "fast: t('Light, quick'),"
@@ -645,7 +715,7 @@
   },
   "links are not followed, so what they point at is not silently pulled in": {
     "where": [
-      "src/engine.cjs:413"
+      "src/engine.cjs:415"
     ],
     "context": [
       "skipped.push({ name: relative, reason: 'link', detail: words().t('links are not followed, so what they point at is not silently pulled in') });"
@@ -653,7 +723,7 @@
   },
   "Make an archive the other person can actually open, and open the ones you are sent.": {
     "where": [
-      "src/renderer/app.js:66"
+      "src/renderer/app.js:68"
     ],
     "context": [
       "line: t('Make an archive the other person can actually open, and open the ones you are sent.'),"
@@ -669,7 +739,7 @@
   },
   "Making the archive": {
     "where": [
-      "src/renderer/app.js:319"
+      "src/renderer/app.js:355"
     ],
     "context": [
       "begin(t('Making the archive'));"
@@ -677,7 +747,7 @@
   },
   "No compression, fastest": {
     "where": [
-      "src/renderer/app.js:253"
+      "src/renderer/app.js:282"
     ],
     "context": [
       "store: t('No compression, fastest'),"
@@ -685,31 +755,55 @@
   },
   "Normal": {
     "where": [
-      "src/renderer/app.js:255"
+      "src/renderer/app.js:284"
     ],
     "context": [
       "normal: t('Normal'),"
     ]
   },
+  "Not all of it could be checked: {name}": {
+    "where": [
+      "src/renderer/app.js:504"
+    ],
+    "context": [
+      "title = t('Not all of it could be checked: {name}', { name });"
+    ]
+  },
   "Nothing here can be put in an archive.": {
     "where": [
-      "src/renderer/app.js:305"
+      "src/renderer/app.js:345"
     ],
     "context": [
       "if (seen.empty) lines.push(t('Nothing here can be put in an archive.'));"
     ]
   },
+  "Nothing in it to read: {name}": {
+    "where": [
+      "src/renderer/app.js:507"
+    ],
+    "context": [
+      "title = t('Nothing in it to read: {name}', { name });"
+    ]
+  },
   "nothing to compare": {
     "where": [
-      "src/plan.js:889"
+      "src/plan.js:909"
     ],
     "context": [
       "if (!before) return planWords.t('nothing to compare');"
     ]
   },
+  "Nothing was read.": {
+    "where": [
+      "src/renderer/app.js:505"
+    ],
+    "context": [
+      "detail = `${checked ? read : t('Nothing was read.')} ${t('This does not say the archive is intact.')}`;"
+    ]
+  },
   "Nothing was unpacked: {name}": {
     "where": [
-      "src/renderer/app.js:557"
+      "src/renderer/app.js:662"
     ],
     "context": [
       "title = t('Nothing was unpacked: {name}', { name: result.name });"
@@ -733,7 +827,7 @@
   },
   "Open": {
     "where": [
-      "src/main.cjs:426"
+      "src/main.cjs:252"
     ],
     "context": [
       "buttonLabel: words.t('Open'),"
@@ -741,7 +835,7 @@
   },
   "Open an archive": {
     "where": [
-      "src/renderer/app.js:73"
+      "src/renderer/app.js:75"
     ],
     "context": [
       "also: { label: t('Open an archive'), onClick: () => { if (!busy) lookAtPicked(api.pickArchive); } },"
@@ -749,15 +843,23 @@
   },
   "password protected": {
     "where": [
-      "src/renderer/app.js:512"
+      "src/renderer/app.js:616"
     ],
     "context": [
       "encrypted: t('password protected'),"
     ]
   },
+  "Read to the end: {name}": {
+    "where": [
+      "src/renderer/app.js:510"
+    ],
+    "context": [
+      "title = zip ? t('Whole: {name}', { name }) : t('Read to the end: {name}', { name });"
+    ]
+  },
   "refused": {
     "where": [
-      "src/renderer/app.js:516"
+      "src/renderer/app.js:620"
     ],
     "context": [
       "unsafe: t('refused'),"
@@ -781,7 +883,7 @@
   },
   "same name as another entry": {
     "where": [
-      "src/renderer/app.js:515"
+      "src/renderer/app.js:619"
     ],
     "context": [
       "duplicate: t('same name as another entry'),"
@@ -789,7 +891,7 @@
   },
   "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": {
     "where": [
-      "src/renderer/app.js:70"
+      "src/renderer/app.js:72"
     ],
     "context": [
       "takes: t('Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.'),"
@@ -797,7 +899,7 @@
   },
   "Smallest, slowest": {
     "where": [
-      "src/renderer/app.js:256"
+      "src/renderer/app.js:285"
     ],
     "context": [
       "small: t('Smallest, slowest'),"
@@ -805,17 +907,25 @@
   },
   "something that is not a folder is in the way": {
     "where": [
-      "src/engine.cjs:380",
-      "src/engine.cjs:389"
+      "src/engine.cjs:382",
+      "src/engine.cjs:391"
     ],
     "context": [
       "if (err.code === 'ENOTDIR') return words().t('something that is not a folder is in the way');",
       "if (err.code === 'ENOTDIR') return words().t('something that is not a folder is in the way');"
     ]
   },
+  "Stopped. {n} file was saved in {name}.|Stopped. {n} files were saved in {name}.": {
+    "where": [
+      "src/renderer/app.js:575"
+    ],
+    "context": [
+      "? tn(finished.saved, 'Stopped. {n} file was saved in {name}.', 'Stopped. {n} files were saved in {name}.', { name: finished.name })"
+    ]
+  },
   "that place is read only": {
     "where": [
-      "src/engine.cjs:388"
+      "src/engine.cjs:390"
     ],
     "context": [
       "if (err.code === 'EROFS') return words().t('that place is read only');"
@@ -823,7 +933,7 @@
   },
   "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": {
     "where": [
-      "src/engine.cjs:1173"
+      "src/engine.cjs:1256"
     ],
     "context": [
       "? words().t('the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish', { name: current })"
@@ -831,10 +941,20 @@
   },
   "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": {
     "where": [
-      "src/engine.cjs:1174"
+      "src/engine.cjs:1156",
+      "src/engine.cjs:1257"
     ],
     "context": [
+      "const cutShort = () => Object.assign(new Error(words().t('the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish')), { code: 'damaged' ",
       ": words().t('the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish')),"
+    ]
+  },
+  "The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.": {
+    "where": [
+      "src/renderer/app.js:682"
+    ],
+    "context": [
+      "if (result.unmarked) lines.push(t('The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.'));"
     ]
   },
   "the archive is over 4GB": {
@@ -863,7 +983,7 @@
   },
   "the compressed data in this .tar.gz is damaged, so it cannot be read to the end": {
     "where": [
-      "src/engine.cjs:1208"
+      "src/engine.cjs:1369"
     ],
     "context": [
       ": words().t('the compressed data in this .tar.gz is damaged, so it cannot be read to the end')), { code: 'damaged' });"
@@ -871,7 +991,7 @@
   },
   "the contents do not match the checksum stored with them": {
     "where": [
-      "src/engine.cjs:1455"
+      "src/engine.cjs:1625"
     ],
     "context": [
       "else if (crc !== (entry.crc >>> 0)) problems.push({ name: entry.name, detail: words().t('the contents do not match the checksum stored with them') });"
@@ -879,7 +999,7 @@
   },
   "the disk accepted no bytes, so it is probably full": {
     "where": [
-      "src/engine.cjs:343"
+      "src/engine.cjs:345"
     ],
     "context": [
       "if (!bytesWritten) throw new Error(words().t('the disk accepted no bytes, so it is probably full'));"
@@ -887,7 +1007,7 @@
   },
   "the disk is full": {
     "where": [
-      "src/engine.cjs:387"
+      "src/engine.cjs:389"
     ],
     "context": [
       "if (err.code === 'ENOSPC') return words().t('the disk is full');"
@@ -903,7 +1023,7 @@
   },
   "the file ended earlier than its own records say it should, so it is truncated": {
     "where": [
-      "src/engine.cjs:357"
+      "src/engine.cjs:359"
     ],
     "context": [
       "if (got < length) throw new Error(words().t('the file ended earlier than its own records say it should, so it is truncated'));"
@@ -911,9 +1031,11 @@
   },
   "the index points at {name} but there is no entry there, so the archive is damaged": {
     "where": [
-      "src/engine.cjs:923"
+      "src/engine.cjs:951",
+      "src/engine.cjs:979"
     ],
     "context": [
+      "if (entry.offset + 30 + name.length > end) throw new Error(words().t('the index points at {name} but there is no entry there, so the archive is damaged', { name: entry.name }));",
       "throw new Error(words().t('the index points at {name} but there is no entry there, so the archive is damaged', { name: entry.name }));"
     ]
   },
@@ -967,7 +1089,7 @@
   },
   "the name is too long for this disk": {
     "where": [
-      "src/engine.cjs:390"
+      "src/engine.cjs:392"
     ],
     "context": [
       "if (err.code === 'ENAMETOOLONG') return words().t('the name is too long for this disk');"
@@ -991,7 +1113,7 @@
   },
   "the zip64 record is not where the archive says it is": {
     "where": [
-      "src/engine.cjs:804"
+      "src/engine.cjs:803"
     ],
     "context": [
       "if (record.readUInt32LE(0) !== SIG_ZIP64_EOCD) throw new Error(words().t('the zip64 record is not where the archive says it is'));"
@@ -1015,7 +1137,7 @@
   },
   "there is nothing here by that name": {
     "where": [
-      "src/engine.cjs:408"
+      "src/engine.cjs:410"
     ],
     "context": [
       "skipped.push({ name: relative, reason: 'unreadable', detail: err.code === 'ENOENT' ? words().t('there is nothing here by that name') : whyUnreadable(err) });"
@@ -1023,8 +1145,8 @@
   },
   "There is nothing to put in an archive.": {
     "where": [
-      "src/main.cjs:196",
-      "src/main.cjs:500"
+      "src/main.cjs:123",
+      "src/main.cjs:339"
     ],
     "context": [
       "return why ? words.t('There is nothing to put in an archive. What was left out: {why}.', { why }) : words.t('There is nothing to put in an archive.');",
@@ -1033,7 +1155,7 @@
   },
   "There is nothing to put in an archive. What was left out: {why}.": {
     "where": [
-      "src/main.cjs:196"
+      "src/main.cjs:123"
     ],
     "context": [
       "return why ? words.t('There is nothing to put in an archive. What was left out: {why}.', { why }) : words.t('There is nothing to put in an archive.');"
@@ -1041,7 +1163,7 @@
   },
   "There was nothing in it to unpack.": {
     "where": [
-      "src/renderer/app.js:558"
+      "src/renderer/app.js:663"
     ],
     "context": [
       "detail = left ? t('Every entry in it was left out, and the reasons are below.') : t('There was nothing in it to unpack.');"
@@ -1049,7 +1171,7 @@
   },
   "this .tar.gz ends early: the file ended before its compressed data did, which usually means the download did not finish": {
     "where": [
-      "src/engine.cjs:1207"
+      "src/engine.cjs:1368"
     ],
     "context": [
       "? words().t('this .tar.gz ends early: the file ended before its compressed data did, which usually means the download did not finish')"
@@ -1057,7 +1179,7 @@
   },
   "this archive is over one of the old 4GB limits and was written without the zip64 records that describe it, so part of it cannot be found": {
     "where": [
-      "src/engine.cjs:800"
+      "src/engine.cjs:811"
     ],
     "context": [
       "throw new Error(words().t('this archive is over one of the old 4GB limits and was written without the zip64 records that describe it, so part of it cannot be found'));"
@@ -1065,7 +1187,7 @@
   },
   "this archive is truncated: its index starts past the end of the file": {
     "where": [
-      "src/engine.cjs:815"
+      "src/engine.cjs:823"
     ],
     "context": [
       "throw new Error(words().t('this archive is truncated: its index starts past the end of the file'));"
@@ -1073,7 +1195,7 @@
   },
   "this archive says it holds {count} entries and its index describes {found}, so it is damaged": {
     "where": [
-      "src/engine.cjs:897"
+      "src/engine.cjs:912"
     ],
     "context": [
       "throw new Error(words().t('this archive says it holds {count} entries and its index describes {found}, so it is damaged', { count: directory.count, found: entries.length }));"
@@ -1081,23 +1203,31 @@
   },
   "this archive says it is zip64 and the record that would say where is missing": {
     "where": [
-      "src/engine.cjs:797"
+      "src/engine.cjs:810"
     ],
     "context": [
-      "if (found.offset < 20) throw new Error(words().t('this archive says it is zip64 and the record that would say where is missing'));"
+      "if (!locator) throw new Error(words().t('this archive says it is zip64 and the record that would say where is missing'));"
     ]
   },
   "this archive says its index alone is {size}, which no archive anyone made on purpose has": {
     "where": [
-      "src/engine.cjs:812"
+      "src/engine.cjs:820"
     ],
     "context": [
       "throw new Error(words().t('this archive says its index alone is {size}, which no archive anyone made on purpose has', { size: plan.humanSize(size) }));"
     ]
   },
+  "this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself": {
+    "where": [
+      "src/engine.cjs:1226"
+    ],
+    "context": [
+      "throw Object.assign(new Error(words().t('this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself', { name })), { code: 'sparse' });"
+    ]
+  },
   "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": {
     "where": [
-      "src/engine.cjs:1401"
+      "src/engine.cjs:1565"
     ],
     "context": [
       "if (archive.zip64) notes.push({ kind: 'zip64', count: 1, message: words().t('This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.'), examples: [] });"
@@ -1105,7 +1235,7 @@
   },
   "this does not look like a tar archive: the header checksum does not add up": {
     "where": [
-      "src/engine.cjs:1016"
+      "src/engine.cjs:1072"
     ],
     "context": [
       "throw new Error(words().t('this does not look like a tar archive: the header checksum does not add up'));"
@@ -1113,10 +1243,18 @@
   },
   "this does not look like a zip archive: the record at the end that says what is in it is not there": {
     "where": [
-      "src/engine.cjs:786"
+      "src/engine.cjs:788"
     ],
     "context": [
       "throw Object.assign(new Error(words().t('this does not look like a zip archive: the record at the end that says what is in it is not there')), { code: 'not-an-archive' });"
+    ]
+  },
+  "This does not say the archive is intact.": {
+    "where": [
+      "src/renderer/app.js:505"
+    ],
+    "context": [
+      "detail = `${checked ? read : t('Nothing was read.')} ${t('This does not say the archive is intact.')}`;"
     ]
   },
   "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": {
@@ -1129,7 +1267,7 @@
   },
   "this entry is a device, pipe or other special tar member, which has no contents to read": {
     "where": [
-      "src/engine.cjs:1472"
+      "src/engine.cjs:1642"
     ],
     "context": [
       "unchecked.push({ name: header.name, reason: 'special', detail: words().t('this entry is a device, pipe or other special tar member, which has no contents to read') });"
@@ -1145,8 +1283,8 @@
   },
   "this entry is a link, and a link is not read": {
     "where": [
-      "src/engine.cjs:1429",
-      "src/engine.cjs:1468"
+      "src/engine.cjs:1594",
+      "src/engine.cjs:1638"
     ],
     "context": [
       "unchecked.push({ name: entry.name, reason: 'link', detail: words().t('this entry is a link, and a link is not read') });",
@@ -1155,7 +1293,7 @@
   },
   "this entry is password protected, and this tool does not handle passwords": {
     "where": [
-      "src/engine.cjs:1433",
+      "src/engine.cjs:1598",
       "src/plan.js:776"
     ],
     "context": [
@@ -1173,7 +1311,7 @@
   },
   "this is a device, a socket or a pipe rather than a file": {
     "where": [
-      "src/engine.cjs:438"
+      "src/engine.cjs:440"
     ],
     "context": [
       "skipped.push({ name: relative, reason: 'special', detail: words().t('this is a device, a socket or a pipe rather than a file') });"
@@ -1181,7 +1319,7 @@
   },
   "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": {
     "where": [
-      "src/engine.cjs:1128"
+      "src/engine.cjs:1193"
     ],
     "context": [
       "? Object.assign(new Error(words().t('this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name')), { code: 'not-an-archive' })"
@@ -1189,7 +1327,7 @@
   },
   "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": {
     "where": [
-      "src/engine.cjs:1170"
+      "src/engine.cjs:1253"
     ],
     "context": [
       "throw Object.assign(new Error(words().t('this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name')), { code: 'not-an-archive' });"
@@ -1197,23 +1335,35 @@
   },
   "this is the archive being written": {
     "where": [
-      "src/engine.cjs:401"
+      "src/engine.cjs:403"
     ],
     "context": [
       "skipped.push({ name: relative, reason: 'self', detail: words().t('this is the archive being written') });"
     ]
   },
-  "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": {
+  "This tar has no end marker, so if files are missing from its end, there is no way to tell.": {
     "where": [
-      "src/engine.cjs:1129"
+      "src/main.cjs:301",
+      "src/renderer/app.js:516",
+      "src/renderer/app.js:680"
     ],
     "context": [
-      ": Object.assign(new Error(words().t('this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt')), { code: 'damaged' });"
+      "? [...found.notes, { kind: 'end-marker', message: words.t('This tar has no end marker, so if files are missing from its end, there is no way to tell.') }]",
+      "if (cut) lines.unshift(t('This tar has no end marker, so if files are missing from its end, there is no way to tell.'));",
+      "if (cut) lines.unshift(t('This tar has no end marker, so if files are missing from its end, there is no way to tell.'));"
+    ]
+  },
+  "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": {
+    "where": [
+      "src/engine.cjs:1155"
+    ],
+    "context": [
+      "const broken = () => Object.assign(new Error(words().t('this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt')), { code: 'damaged' });"
     ]
   },
   "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": {
     "where": [
-      "src/engine.cjs:784"
+      "src/engine.cjs:786"
     ],
     "context": [
       "throw Object.assign(new Error(words().t('this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish')), { code: 'damaged' });"
@@ -1221,15 +1371,15 @@
   },
   "Unpack it": {
     "where": [
-      "src/renderer/index.html:76"
+      "src/renderer/index.html:77"
     ],
     "context": [
-      "<button type=\"button\" class=\"btn btn-primary btn-wide k-action\" id=\"open-go\" data-t>Unpack it</button>"
+      "<button type=\"button\" class=\"btn btn-primary btn-wide\" id=\"open-go\" data-t>Unpack it</button>"
     ]
   },
   "Unpacked into {path}": {
     "where": [
-      "src/renderer/app.js:570"
+      "src/renderer/app.js:675"
     ],
     "context": [
       "where = t('Unpacked into {path}', { path: result.path });"
@@ -1237,7 +1387,7 @@
   },
   "Unpacked, but {n} thing was left out: {name}|Unpacked, but {n} things were left out: {name}": {
     "where": [
-      "src/renderer/app.js:568"
+      "src/renderer/app.js:673"
     ],
     "context": [
       "? tn(left, 'Unpacked, but {n} thing was left out: {name}', 'Unpacked, but {n} things were left out: {name}', { name: result.name })"
@@ -1245,7 +1395,7 @@
   },
   "Unpacked: {name}": {
     "where": [
-      "src/renderer/app.js:569"
+      "src/renderer/app.js:674"
     ],
     "context": [
       ": t('Unpacked: {name}', { name: result.name });"
@@ -1253,7 +1403,7 @@
   },
   "Unpacking": {
     "where": [
-      "src/renderer/app.js:149"
+      "src/renderer/app.js:151"
     ],
     "context": [
       "const openTabs = Kit.tabs(el('open-tabs'), [['inside', t('Inside')], ['unpacking', t('Unpacking')]], {"
@@ -1261,7 +1411,7 @@
   },
   "Unpacking the archive": {
     "where": [
-      "src/renderer/app.js:407"
+      "src/renderer/app.js:452"
     ],
     "context": [
       "begin(t('Unpacking the archive'), looked.kind === 'zip' ? '' : t('A tar has no index, so it is read through once before the first file comes out.'));"
@@ -1277,7 +1427,7 @@
   },
   "What goes in": {
     "where": [
-      "src/renderer/app.js:146"
+      "src/renderer/app.js:148"
     ],
     "context": [
       "const makeTabs = Kit.tabs(el('make-tabs'), [['level', t('Compression')], ['what', t('What goes in')]], {"
@@ -1285,7 +1435,7 @@
   },
   "What should go in the archive (several at once is fine)": {
     "where": [
-      "src/main.cjs:392"
+      "src/main.cjs:218"
     ],
     "context": [
       "title: words.t('What should go in the archive (several at once is fine)'),"
@@ -1293,7 +1443,7 @@
   },
   "Which archive to open": {
     "where": [
-      "src/main.cjs:425"
+      "src/main.cjs:251"
     ],
     "context": [
       "title: words.t('Which archive to open'),"
@@ -1301,10 +1451,18 @@
   },
   "Which folder should go in the archive (several at once is fine)": {
     "where": [
-      "src/main.cjs:413"
+      "src/main.cjs:239"
     ],
     "context": [
       "title: words.t('Which folder should go in the archive (several at once is fine)'),"
+    ]
+  },
+  "Whole: {name}": {
+    "where": [
+      "src/renderer/app.js:510"
+    ],
+    "context": [
+      "title = zip ? t('Whole: {name}', { name }) : t('Read to the end: {name}', { name });"
     ]
   },
   "Windows will refuse this name: {problems}": {
@@ -1325,7 +1483,7 @@
   },
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": {
     "where": [
-      "src/renderer/app.js:551"
+      "src/renderer/app.js:656"
     ],
     "context": [
       "if (result.zip64) lines.push(t('Written with zip64, because it is past one of the old 4GB or 65535 entry limits.'));"
@@ -1333,7 +1491,7 @@
   },
   "you do not have permission to read it": {
     "where": [
-      "src/engine.cjs:377"
+      "src/engine.cjs:379"
     ],
     "context": [
       "if (err.code === 'EACCES' || err.code === 'EPERM') return words().t('you do not have permission to read it');"
@@ -1341,7 +1499,7 @@
   },
   "you do not have permission to write there": {
     "where": [
-      "src/engine.cjs:386"
+      "src/engine.cjs:388"
     ],
     "context": [
       "if (err.code === 'EACCES' || err.code === 'EPERM') return words().t('you do not have permission to write there');"
@@ -1349,7 +1507,7 @@
   },
   "Zipping will not make this much smaller. Just Fits shrinks a video or picture to fit a size limit.": {
     "where": [
-      "src/renderer/app.js:279"
+      "src/renderer/app.js:308"
     ],
     "context": [
       "familyHint.show('justfits', t('Zipping will not make this much smaller. Just Fits shrinks a video or picture to fit a size limit.'));"

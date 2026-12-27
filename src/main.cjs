@@ -3,8 +3,8 @@
 /*
  * The wiring, and nothing else.
  *
- * Lifecycle, window options, the licences window, reveal, open-site, the media
- * scheme, and then Just Zip's own handlers at the bottom. Everything this app
+ * Lifecycle, window options, reveal, open-site, and then Just Zip's own
+ * handlers at the bottom. Everything this app
  * decides is in src/plan.js and everything it does is in src/engine.cjs,
  * neither of which knows Electron exists, so src/cli.cjs is a wrapper rather
  * than a second implementation and the two cannot drift apart.
@@ -21,13 +21,13 @@
  * translation (kit/lang.cjs). No data is sent by the app itself.
  */
 
-const { app, BrowserWindow, screen, ipcMain, dialog, shell, protocol, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 // The frame: a dark title bar of the app's own on Windows and Linux, the traffic lights on a Mac.
-const { frame, dress } = require('./kit/window.cjs');
+const { frame, dress, fitToScreen, openLicences } = require('./kit/window.cjs');
+// The one scheme the page may read chosen files through, and the wall around it.
+const { chosenFiles } = require('./kit/chosen.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
-const fsp = require('node:fs/promises');
-const { Readable } = require('node:stream');
 
 const plan = require('./plan.js');
 const engine = require('./engine.cjs');
@@ -67,7 +67,6 @@ const APP_VERSION = (() => {
 let lastOpenDir = null;
 // The flow the window was opened for, if any (set in registerHandlers, before the first window).
 let beltTurn = null;
-let licenceWindow = null;
 
 /*
  * The one long job that can be running, so that cancelling it needs no handle
@@ -85,30 +84,6 @@ function send(channel, payload) {
 /* --- serving the files to the page ------------------------------------- */
 
 /*
- * The page is loaded from disk and has to show what the person using the app
- * picked, so something has to bridge the two. The tempting shortcut is
- * webSecurity: false, which lets any page read any file and is not a shortcut,
- * it is turning the wall off. Instead there is one scheme, and it serves
- * exactly the files that were chosen in the file dialog or dropped on the
- * window.
- *
- * The allowlist is the whole point. A protocol handler that will stream any
- * absolute path is a file read primitive dressed up as a convenience, so this
- * one resolves symlinks at both ends and refuses anything it was not handed.
- */
-const MEDIA_SCHEME = 'justzip-media';
-const allowed = new Set();
-
-// Registered before the app is ready, which is the only time this can happen.
-// standard so relative URLs and origins behave, secure so the page is not
-// downgraded to mixed content, supportFetchAPI and stream so a <video> or an
-// <audio> can ask for byte ranges and seek.
-protocol.registerSchemesAsPrivileged([{
-  scheme: MEDIA_SCHEME,
-  privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
-}]);
-
-/*
  * Just Zip shows no media. It shows names and sizes, which are strings, so the
  * scheme is never asked for a file by the page.
  *
@@ -118,23 +93,17 @@ protocol.registerSchemesAsPrivileged([{
  * the scheme would remove the proof along with it, and the next tool built
  * from this shell would inherit a handler nobody had watched refuse anything.
  */
-const MEDIA_TYPES = {
-  '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
-};
-
-/** Add picked files to the set the media scheme will serve. */
-function allowMedia(paths) {
-  for (const p of paths) {
-    try {
-      allowed.add(fs.realpathSync(path.resolve(p)));
-    } catch (err) {
-      // A file that cannot be resolved cannot be served either, so there is
-      // nothing to record and nothing to report here.
-    }
-  }
-  return paths;
-}
+const MEDIA_SCHEME = 'justzip-media';
+// Made here, as main loads: a scheme can only be registered before the app is ready.
+const { allowMedia, admit, requireAllowed, mediaUrl, serveMedia } = chosenFiles({
+  scheme: MEDIA_SCHEME,
+  types: {
+    '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
+  },
+  words,
+  clipboard: true, // only Copy skill's clipboard write
+});
 
 /**
  * A reason a person can read: the engine's own plain sentence when it made one
@@ -148,120 +117,10 @@ function plainReason(err) {
   return words.t('it could not be read, and it may be damaged or not an archive at all');
 }
 
-/**
- * The entries of an archive for the listing, each marked with what Unpack will
- * do to it when it will not write it as it is: the same refusals the plan
- * makes, matched to the entry they came from.
- */
-function markEntries(entries, refused) {
-  const byName = new Map();
-  for (const skip of refused) {
-    if (skip.reason === 'junk') continue;
-    if (!byName.has(skip.name)) byName.set(skip.name, []);
-    byName.get(skip.name).push(skip);
-  }
-  const seen = new Map();
-  return entries.map((entry) => {
-    const resolved = plan.entryPath(entry.name);
-    const key = resolved.ok ? resolved.path : String(entry.name);
-    const count = (seen.get(key) || 0) + 1;
-    seen.set(key, count);
-    const list = byName.get(key) || [];
-    // A duplicate is the second and later spellings of a name, not the first.
-    const mark = list.find((skip) => (skip.reason === 'duplicate' ? count > 1 : true));
-    return {
-      name: entry.name, size: entry.size, isDir: entry.isDir,
-      safe: resolved.ok,
-      refusal: mark ? { reason: mark.reason, detail: mark.detail } : null,
-    };
-  });
-}
-
-/** Throws unless every path came out of the file dialog or a drop. */
-function requireAllowed(paths) {
-  for (const p of paths) {
-    let real;
-    try {
-      real = fs.realpathSync(path.resolve(p));
-    } catch (err) {
-      throw new Error(words.t('Cannot read {name}', { name: path.basename(String(p)) }));
-    }
-    if (!allowed.has(real)) throw new Error(words.t('That file was not one you chose, so it will not be opened'));
-  }
-}
-
 /** Nothing went in: say so, and say why when files were there but left out. */
 function nothingToArchive(skipped) {
   const why = (skipped || []).filter((s) => s.reason !== 'junk').slice(0, 3).map((s) => `${s.name}: ${s.detail}`).join('; ');
   return why ? words.t('There is nothing to put in an archive. What was left out: {why}.', { why }) : words.t('There is nothing to put in an archive.');
-}
-
-function mediaUrl(file) {
-  // Kept in the query rather than the path because a standard scheme
-  // normalises its path, and a Windows path or one containing ".." must
-  // survive the round trip byte for byte.
-  return `${MEDIA_SCHEME}://file/?p=${encodeURIComponent(file)}`;
-}
-
-/**
- * Answers the media scheme, with byte ranges, so a long file can be scrubbed.
- * Called once the app is ready. Exported so the window test registers the
- * same handler the app uses rather than a stand-in written to pass.
- */
-function serveMedia() {
-  // Nothing in this app wants a camera, a microphone, a notification or a
-  // location, so no request for one can be genuine.
-  session.defaultSession.setPermissionRequestHandler((_wc, perm, done) => done(perm === 'clipboard-sanitized-write'));   // only Copy skill's clipboard write; every other permission refused
-
-  protocol.handle(MEDIA_SCHEME, async (request) => {
-    const asked = new URL(request.url).searchParams.get('p');
-    if (!asked) return new Response('No file asked for', { status: 400 });
-
-    let file;
-    try {
-      file = fs.realpathSync(path.resolve(asked));
-    } catch (err) {
-      return new Response('Not found', { status: 404 });
-    }
-    if (!allowed.has(file)) return new Response('Not yours to read', { status: 403 });
-
-    const stat = await fsp.stat(file);
-    const type = MEDIA_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
-
-    // Chromium asks for ranges as soon as anyone drags a playhead, and a
-    // handler that answers 200 with the whole file every time makes scrubbing
-    // a long file feel broken.
-    let start = 0;
-    let end = stat.size - 1;
-    let status = 200;
-    const range = /^bytes=(\d*)-(\d*)$/.exec(String(request.headers.get('range') || '').trim());
-    if (range && (range[1] || range[2])) {
-      if (range[1]) {
-        start = Number(range[1]);
-        if (range[2]) end = Math.min(end, Number(range[2]));
-      } else {
-        start = Math.max(0, stat.size - Number(range[2]));
-      }
-      if (start > end || start >= stat.size) {
-        return new Response('Range not satisfiable', {
-          status: 416,
-          headers: { 'Content-Range': `bytes */${stat.size}` },
-        });
-      }
-      status = 206;
-    }
-
-    const headers = {
-      'Content-Type': type,
-      'Content-Length': String(end - start + 1),
-      'Accept-Ranges': 'bytes',
-      // Local files only, so there is nowhere for this to be cached to.
-      'Cache-Control': 'no-store',
-    };
-    if (status === 206) headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
-
-    return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status, headers });
-  });
 }
 
 /* --- wiring ------------------------------------------------------------ */
@@ -287,20 +146,6 @@ const WINDOW_OPTIONS = {
     additionalArguments: ['--app-version=' + APP_VERSION],
   },
 };
-
-// A laptop at 1366x768 has about 728 pixels of height left for a window once
-// the taskbar (or the menu bar and Dock) is taken off, and a window opened
-// taller than that put the bottom of the screen, the main button included,
-// out of reach under the taskbar. So the window, and its minimum, are fitted
-// to the work area of the screen it opens on.
-function fitToScreen(opts) {
-  const area = screen.getPrimaryDisplay().workAreaSize;
-  const fit = { ...opts };
-  for (const [key, side] of [['width', 'width'], ['height', 'height'], ['minWidth', 'width'], ['minHeight', 'height']]) {
-    if (typeof fit[key] === 'number') fit[key] = Math.min(fit[key], area[side]);
-  }
-  return fit;
-}
 
 /*
  * Exported so test/window.test.cjs can register the same handlers against its
@@ -328,13 +173,9 @@ function registerHandlers({ argv = process.argv } = {}) {
 
   // Dropping a file is the same act of choosing as picking one, so it grants
   // the same permission. The paths can only have come from webUtils in the
-  // preload, and allowMedia drops anything that does not resolve on disk.
+  // preload, and admit drops anything that does not resolve on disk.
   function admitPaths(paths) {
-    const list = (Array.isArray(paths) ? paths : [paths]).filter((p) => typeof p === 'string');
-    allowMedia(list);
-    const admitted = list.filter((p) => {
-      try { return allowed.has(fs.realpathSync(path.resolve(p))); } catch (err) { return false; }
-    });
+    const admitted = admit(paths);
     if (admitted.length) lastOpenDir = path.dirname(admitted[0]);
     return admitted;
   }
@@ -357,22 +198,7 @@ function registerHandlers({ argv = process.argv } = {}) {
   ipcMain.handle('open-how-it-works', () => shell.openExternal('https://ponderdev.com/tools/just-zip/how-it-works'));
   ipcMain.handle('skill-text', () => fs.promises.readFile(path.join(__dirname, '..', 'agents', 'skills', 'justzip', 'SKILL.md'), 'utf8'));
 
-  // The GPL wants its notices readable by whoever has the app, not just by
-  // whoever finds the repo, so they open in a local window of their own. Also
-  // a local file, also no network.
-  ipcMain.handle('open-licences', () => {
-    if (licenceWindow && !licenceWindow.isDestroyed()) return licenceWindow.focus();
-    licenceWindow = new BrowserWindow({
-      width: 720,
-      height: 680,
-      title: words.t('Licences and credits'),
-      ...frame(),
-      webPreferences: { contextIsolation: true, nodeIntegration: false },
-    });
-    dress(licenceWindow);
-    licenceWindow.setMenuBarVisibility(false);
-    licenceWindow.loadFile(path.join(__dirname, 'renderer', 'licenses.html'));
-  });
+  ipcMain.handle('open-licences', () => openLicences(path.join(__dirname, 'renderer', 'licenses.html'), words.t('Licences and credits')));
 
   /* --- Just Zip's own handlers ---------------------------------------- */
 
@@ -441,16 +267,25 @@ function registerHandlers({ argv = process.argv } = {}) {
    * needs the reader, and it is shown to the person rather than acted on, so a
    * wrong guess costs one click rather than an archive.
    */
-  ipcMain.handle('look-at', async (_e, paths) => {
+  // What was last read for the window, so that ticking a box asks the plan
+  // again without reading a big folder or archive for every click.
+  let last = null;
+  ipcMain.handle('look-at', async (_e, paths, options = {}) => {
     const list = (Array.isArray(paths) ? paths : []).map(String);
     requireAllowed(list);
     if (!list.length) return { mode: 'nothing' };
+    const key = JSON.stringify(list);
+    if (!options.again || !last || last.key !== key) last = { key, archive: null, scans: {} };
+    const read = last;
 
     if (list.length === 1 && fs.statSync(list[0]).isFile()) {
       try {
-        const archive = await engine.readArchive(list[0]);
+        const archive = await (read.archive || (read.archive = engine.readArchive(list[0])));
+        const keepJunk = !!options.keepJunkOut;
         const found = engine.inspect(archive);
-        const planned = plan.planExtraction(archive.entries, { platform: process.platform });
+        // With junk kept nothing of it is left behind, so nothing says it is.
+        if (keepJunk) found.notes = found.notes.filter((note) => note.kind !== 'junk');
+        const planned = plan.planExtraction(archive.entries, { keepJunk, platform: process.platform });
         return {
           mode: 'open',
           path: list[0],
@@ -460,10 +295,13 @@ function registerHandlers({ argv = process.argv } = {}) {
           totalBytes: archive.entries.reduce((n, entry) => n + entry.size, 0),
           files: archive.entries.filter((entry) => !entry.isDir).length,
           folders: archive.entries.filter((entry) => entry.isDir).length,
-          entries: markEntries(archive.entries, planned.skipped).slice(0, 500),
+          entries: plan.markEntries(archive.entries, planned).slice(0, 500),
           truncated: Math.max(0, archive.entries.length - 500),
-          notes: found.notes,
-          refused: planned.skipped.length,
+          notes: archive.endMarker === false
+            ? [...found.notes, { kind: 'end-marker', message: words.t('This tar has no end marker, so if files are missing from its end, there is no way to tell.') }]
+            : found.notes,
+          // All of them, also past the entries listed; what --dry-run says, junk aside.
+          refused: planned.skipped.filter((skip) => skip.reason !== 'junk'),
           destination: path.basename(plan.extractDirFor(list[0], { exists: fs.existsSync })),
         };
       } catch (err) {
@@ -478,8 +316,9 @@ function registerHandlers({ argv = process.argv } = {}) {
       }
     }
 
-    const scanned = await engine.scan(list);
-    const planned = plan.planArchive(scanned.items);
+    const keepJunk = !!options.keepJunk;
+    const scanned = await (read.scans[keepJunk] || (read.scans[keepJunk] = engine.scan(list, { keepJunk })));
+    const planned = plan.planArchive(scanned.items, { keepJunk, portable: !!options.portable });
     return {
       mode: 'make',
       paths: list,
@@ -506,14 +345,15 @@ function registerHandlers({ argv = process.argv } = {}) {
     // In a flow the archive goes in the flow's folder, under a free name, not beside the originals.
     const suggested = plan.archiveNameFor(list, { exists: fs.existsSync });
     const out = path.resolve((beltTurn && beltTurn.outputFor(path.basename(suggested || 'Archive.zip'))) || suggested);
-    const scanned = await engine.scan(list, { keepJunk: request.keepJunk, exclude: [out] });
-    const planned = plan.planArchive(scanned.items, {
-      keepJunk: request.keepJunk, portable: request.portable, level: request.level,
-    });
-    if (!planned.entries.length) throw new Error(nothingToArchive([...scanned.skipped, ...planned.skipped]));
-
+    // From here on, so that Cancel counts while a big folder is still being read.
     running = engine.control();
     try {
+      const scanned = await engine.scan(list, { keepJunk: request.keepJunk, exclude: [out] });
+      if (running.cancelled) return { cancelled: true };
+      const planned = plan.planArchive(scanned.items, {
+        keepJunk: request.keepJunk, portable: request.portable, level: request.level,
+      });
+      if (!planned.entries.length) throw new Error(nothingToArchive([...scanned.skipped, ...planned.skipped]));
       const result = await engine.writeZip(planned.entries, out, {
         level: request.level,
         ctl: running,
@@ -569,10 +409,36 @@ function registerHandlers({ argv = process.argv } = {}) {
         bytes: result.bytes,
         skipped: result.skipped,
         warnings: result.warnings,
+        unmarked: result.unmarked,
+        endMarker: result.archive.endMarker,
+      };
+    } catch (err) {
+      // The files that were finished are kept, so the window says how many and where.
+      if (running && running.cancelled) return { cancelled: true, saved: err.saved || 0, name: path.basename(into), destination: path.basename(plan.extractDirFor(file, { exists: fs.existsSync })) };
+      throw err;
+    } finally {
+      running = null;
+    }
+  });
+
+  // Is it whole: the command line's `check`, the same reading and the same verdicts. Writes nothing.
+  ipcMain.handle('check-archive', async (_e, request) => {
+    const file = String((request && request.path) || '');
+    requireAllowed([file]);
+    running = engine.control();
+    try {
+      const result = await engine.verify(file, { ctl: running, onProgress: (progress) => send('progress', progress) });
+      return {
+        name: path.basename(file),
+        kind: result.archive.kind,
+        checked: result.checked,
+        problems: result.problems,
+        unchecked: result.unchecked,
+        endMarker: result.endMarker,
       };
     } catch (err) {
       if (running && running.cancelled) return { cancelled: true };
-      throw err;
+      throw new Error(plainReason(err));
     } finally {
       running = null;
     }

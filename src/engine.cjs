@@ -49,7 +49,8 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const { Transform, Writable, PassThrough } = require('node:stream');
+const { execFile } = require('node:child_process');
+const { Transform, Writable, PassThrough, Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 
 const plan = require('./plan.js');
@@ -59,6 +60,7 @@ const words = () => plan.words();
 
 const U32 = 0xffffffff;
 const U16 = 0xffff;
+const WRAP = 2 ** 32;          // what a 4 byte field starts again at
 
 const SIG_LOCAL = 0x04034b50;
 const SIG_CENTRAL = 0x02014b50;
@@ -794,19 +796,25 @@ async function readZipDirectory(fd, fileSize) {
   // Any of the three sentinels means the real numbers are in the zip64 record,
   // which sits behind a 20 byte locator immediately before this one.
   if (count === U16 || size === U32 || offset === U32) {
-    if (found.offset < 20) throw new Error(words().t('this archive says it is zip64 and the record that would say where is missing'));
-    const locator = await readAllAt(fd, 20, found.offset - 20);
-    if (locator.readUInt32LE(0) !== SIG_ZIP64_LOCATOR) {
+    const locator = found.offset < 20 ? null : await readAllAt(fd, 20, found.offset - 20);
+    if (locator && locator.readUInt32LE(0) === SIG_ZIP64_LOCATOR) {
+      const at = Number(locator.readBigUInt64LE(8));
+      const record = await readAllAt(fd, 56, at);
+      if (record.readUInt32LE(0) !== SIG_ZIP64_EOCD) throw new Error(words().t('the zip64 record is not where the archive says it is'));
+      count = Number(record.readBigUInt64LE(32));
+      size = Number(record.readBigUInt64LE(40));
+      offset = Number(record.readBigUInt64LE(48));
+      zip64 = true;
+    } else if (size === U32 || offset === U32) {
+      // A count of exactly 65535 is allowed to stand with no record behind it.
+      if (!locator) throw new Error(words().t('this archive says it is zip64 and the record that would say where is missing'));
       throw new Error(words().t('this archive is over one of the old 4GB limits and was written without the zip64 records that describe it, so part of it cannot be found'));
     }
-    const at = Number(locator.readBigUInt64LE(8));
-    const record = await readAllAt(fd, 56, at);
-    if (record.readUInt32LE(0) !== SIG_ZIP64_EOCD) throw new Error(words().t('the zip64 record is not where the archive says it is'));
-    count = Number(record.readBigUInt64LE(32));
-    size = Number(record.readBigUInt64LE(40));
-    offset = Number(record.readBigUInt64LE(48));
-    zip64 = true;
   }
+
+  // The Mac's own zipper writes no zip64 records: past the old limits each
+  // number is cut to its field. The index still ends where the end record starts.
+  if (!zip64 && found.offset - size > offset && (found.offset - size - offset) % WRAP === 0) offset = found.offset - size;
 
   if (size > MAX_DIRECTORY_BYTES) {
     throw new Error(words().t('this archive says its index alone is {size}, which no archive anyone made on purpose has', { size: plan.humanSize(size) }));
@@ -828,7 +836,12 @@ function parseCentralRecord(buffer, at) {
 
   const nameBytes = buffer.subarray(at + 46, at + 46 + nameLength);
   const extra = buffer.subarray(at + 46 + nameLength, at + 46 + nameLength + extraLength);
-  const decoded = decodeName(nameBytes, flags);
+  // Writers that leave the UTF-8 flag off keep the real name in a field of its
+  // own, good for as long as its checksum still matches the plain one.
+  const real = flags & 0x800 ? null : findExtra(extra, 0x7075);
+  const decoded = real && real.length > 5 && real[0] === 1 && real.readUInt32LE(1) === crc32(nameBytes)
+    ? { name: real.subarray(5).toString('utf8'), encoding: 'utf8-field' }
+    : decodeName(nameBytes, flags);
 
   let size = buffer.readUInt32LE(at + 24);
   let compressedSize = buffer.readUInt32LE(at + 20);
@@ -887,14 +900,24 @@ async function readZip(file) {
 
     const entries = [];
     let at = 0;
-    while (at < buffer.length && entries.length < directory.count + 1) {
+    while (at < buffer.length) {
       const record = parseCentralRecord(buffer, at);
       if (!record) break;
       entries.push(record.entry);
       at += record.length;
     }
-    if (entries.length !== directory.count) {
+    // Without zip64 the count is only what is left over after each 65536.
+    const extra = entries.length - directory.count;
+    if (directory.zip64 ? extra !== 0 : extra < 0 || extra % (U16 + 1) !== 0) {
       throw new Error(words().t('this archive says it holds {count} entries and its index describes {found}, so it is damaged', { count: directory.count, found: entries.length }));
+    }
+    if (!directory.zip64) {
+      if (stat.size > U32) await findWrappedOffsets(fd, entries, directory.offset);
+      // Deflate shrinks by 1032 to 1 at most, so only an entry this large can
+      // hold 4GB more than the size written for it.
+      for (const entry of entries) {
+        if (entry.method === 'deflate' && !entry.zip64 && entry.compressedSize * 1032 >= entry.size + WRAP) entry.wraps = true;
+      }
     }
     return {
       kind: 'zip',
@@ -907,6 +930,39 @@ async function readZip(file) {
     await fd.close();
   }
 }
+
+/*
+ * An archive over 4GB with no zip64 records: each offset and packed size has
+ * lost whole multiples of 4GB. The entries lie in the order of the index, so
+ * each is the next place from there that holds its header.
+ */
+async function findWrappedOffsets(fd, entries, end) {
+  let from = 0;
+  let last = null;
+  const widen = (upTo) => {
+    if (!last) return;
+    while (last.entry.compressedSize + WRAP <= upTo - last.start) last.entry.compressedSize += WRAP;
+    if (last.entry.method === 'store') last.entry.size = last.entry.compressedSize;
+  };
+  for (const entry of entries) {
+    const name = Buffer.from(entry.rawName, 'latin1');
+    let header = null;
+    for (; !header; entry.offset += header ? 0 : WRAP) {
+      if (entry.offset + 30 + name.length > end) throw new Error(words().t('the index points at {name} but there is no entry there, so the archive is damaged', { name: entry.name }));
+      if (entry.offset < from) continue;
+      const found = await readAllAt(fd, 30 + name.length, entry.offset);
+      if (found.readUInt32LE(0) === SIG_LOCAL && found.subarray(30).equals(name)) header = found;
+    }
+    widen(entry.offset);
+    last = { entry, start: entry.offset + 30 + header.readUInt16LE(26) + header.readUInt16LE(28) };
+    from = last.start + entry.compressedSize;
+  }
+  widen(end);
+}
+
+/* The most an entry may hold, and whether that many bytes are all of it. */
+const mostBytes = (entry) => (entry.wraps ? entry.size + Math.floor((entry.compressedSize * 1032 - entry.size) / WRAP) * WRAP : entry.size);
+const wholeSize = (entry, held) => (entry.wraps ? held % WRAP === entry.size && held <= mostBytes(entry) : held === entry.size);
 
 /**
  * Where one entry's bytes actually begin.
@@ -1081,6 +1137,10 @@ async function walkTar(readable, visit) {
   let collect = null;
   let current = null;
   let headers = 0;
+  let total = 0;
+  let blank = null;       // where the first block of nothing begins
+  let junk = false;       // something after it that is neither nothing nor an entry
+  let named = false;      // a header has named an entry that has not come yet
 
   const finish = async () => {
     if (collect) {
@@ -1092,7 +1152,11 @@ async function walkTar(readable, visit) {
     if (sink) { await sink.end(); sink = null; }
   };
 
+  const broken = () => Object.assign(new Error(words().t('this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt')), { code: 'damaged' });
+  const cutShort = () => Object.assign(new Error(words().t('the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish')), { code: 'damaged' });
+
   for await (const chunk of readable) {
+    total += chunk.length;
     held = held.length ? Buffer.concat([held, chunk]) : chunk;
 
     for (;;) {
@@ -1124,11 +1188,19 @@ async function walkTar(readable, visit) {
       } catch (err) {
         // The first header failing means this was never a tar. A later one
         // failing means it was, and something broke it.
+        if (blank !== null) { junk = true; continue; }
         throw headers === 0
           ? Object.assign(new Error(words().t('this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name')), { code: 'not-an-archive' })
-          : Object.assign(new Error(words().t('this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt')), { code: 'damaged' });
+          : broken();
       }
-      if (!header) return;
+      // A block of nothing ends the archive, so the rest is read to see that it
+      // does: an entry after it means a stretch in the middle was blanked.
+      if (blank !== null && header) throw broken();
+      if (!header) {
+        if (named) throw cutShort();
+        if (blank === null) blank = total - held.length - TAR_BLOCK;
+        continue;
+      }
       headers++;
 
       remaining = header.size;
@@ -1136,18 +1208,29 @@ async function walkTar(readable, visit) {
 
       if (header.type === 'L' || header.type === 'K') {
         collect = { kind: header.type === 'L' ? 'longname' : 'longlink', chunks: [] };
+        named = true;
         if (remaining === 0) await finish();
         continue;
       }
       if (header.type === 'x' || header.type === 'g') {
         collect = { kind: 'pax', chunks: [] };
+        if (header.type === 'x') named = true;
         if (remaining === 0) await finish();
         continue;
       }
 
+      // GNU tar's -S, old kind (type S) or pax: the data is only the parts that
+      // are not empty, so writing it as it stands gives a wrong file.
+      if (header.type === 'S' || (paxNext && Object.keys(paxNext).some((key) => key.startsWith('GNU.sparse.')))) {
+        const name = (paxNext && (paxNext['GNU.sparse.name'] || paxNext.path)) || longName || header.name;
+        throw Object.assign(new Error(words().t('this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself', { name })), { code: 'sparse' });
+      }
+
+      named = false;
       if (longName) { header.name = longName; longName = null; }
       if (paxNext) {
         if (paxNext.path) header.name = paxNext.path;
+        if (paxNext.mtime) header.mtimeMs = Number(paxNext.mtime) * 1000;
         if (paxNext.size) { header.size = Number(paxNext.size); remaining = header.size; padding = header.size % TAR_BLOCK ? TAR_BLOCK - (header.size % TAR_BLOCK) : 0; }
         paxNext = null;
       }
@@ -1164,7 +1247,7 @@ async function walkTar(readable, visit) {
   // A plain tar has no length of its own to check against, so the only sign of
   // a cut download is a stream that stops inside an entry or inside a header.
   // Without this, a truncated file is extracted short and checked as whole.
-  if (remaining > 0 || padding > 0 || held.length) {
+  if (remaining > 0 || padding > 0 || (blank === null && held.length)) {
     if (sink) { await sink.end(); sink = null; }
     if (headers === 0) {
       throw Object.assign(new Error(words().t('this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name')), { code: 'not-an-archive' });
@@ -1174,15 +1257,93 @@ async function walkTar(readable, visit) {
       : words().t('the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish')),
     { code: 'damaged' });
   }
+  if (named) throw cutShort();
   await finish();
+  // Nothing but zeros to the end is what a writer leaves: two blocks and the
+  // rest of its last record. That is 20 blocks unless it was told another size
+  // (tar -b, taken up to 1 MB here), which the length then divides by. More
+  // than that is entries that were blanked.
+  const blocks = total / TAR_BLOCK;
+  const tail = blank === null || junk ? 0 : blocks - blank / TAR_BLOCK;
+  let record = Math.max(20, Math.ceil(tail) - 2);
+  while (record > 20 && record <= 2048 && blocks % record) record++;
+  if (record > 2048) throw broken();
+  // False when there is no end marker, so a cut between two entries would not show.
+  return { ended: blank !== null };
+}
+
+/** How long a gzip header is, or 0 when these bytes do not hold a whole one. */
+function gzipHeaderLength(head) {
+  if (head.length < 10 || head[0] !== 0x1f || head[1] !== 0x8b || head[2] !== 8 || head[3] & 0xe0) return 0;
+  let at = 10;
+  if (head[3] & 4) {
+    if (at + 2 > head.length) return 0;
+    at += 2 + head.readUInt16LE(at);
+  }
+  for (const flag of [8, 16]) {   // the file's old name, and a comment
+    if (!(head[3] & flag)) continue;
+    const end = head.indexOf(0, at);
+    if (end < 0) return 0;
+    at = end + 1;
+  }
+  if (head[3] & 2) at += 2;
+  return at <= head.length ? at : 0;
+}
+
+/*
+ * What is inside a .gz, member by member, each checked against the checksum and
+ * length that end it. Not node's own gunzip: it gives one error both for a cut
+ * file and for a whole one with a stray byte after it. Here the end of a member
+ * is known, so what follows and does not start another one is left alone, as
+ * gzip itself does. The errors carry zlib's codes, which walkTarFile words.
+ */
+async function* gunzipped(file) {
+  const bad = (code) => Object.assign(new Error(code === 'Z_BUF_ERROR' ? 'unexpected end of file' : 'incorrect data check'), { code });
+  const fd = await fsp.open(file, 'r');
+  let raw = null;
+  let inflate = null;
+  const read = async (at, length) => { const b = Buffer.alloc(length); return b.subarray(0, (await fd.read(b, 0, length, at)).bytesRead); };
+  try {
+    const size = (await fd.stat()).size;
+    let at = 0;
+    do {
+      const head = await read(at, Math.min(size - at, CHUNK));
+      // Two bytes that start a member, and no whole member after them: it was cut.
+      const another = head[0] === 0x1f && head[1] === 0x8b;
+      if (at && !another) return;
+      const skip = gzipHeaderLength(head);
+      if (!skip) throw another ? bad('Z_BUF_ERROR') : Object.assign(new Error('incorrect header check'), { code: 'Z_DATA_ERROR' });
+      raw = fs.createReadStream(file, { start: at + skip, highWaterMark: CHUNK });
+      const into = zlib.createInflateRaw({ chunkSize: CHUNK });
+      inflate = into;
+      raw.on('error', (err) => into.destroy(err));
+      into.on('error', () => {});   // the loop below hears it; a late write after the end is nobody's
+      raw.pipe(into);
+      let crc = 0;
+      let length = 0;
+      for await (const chunk of into) {
+        crc = crc32(chunk, crc);
+        length += chunk.length;
+        yield chunk;
+      }
+      raw.destroy();
+      at += skip + into.bytesWritten;
+      const trailer = await read(at, 8);
+      if (trailer.length < 8) throw bad('Z_BUF_ERROR');
+      if (trailer.readUInt32LE(0) !== crc || trailer.readUInt32LE(4) !== length % 0x100000000) throw bad('Z_DATA_ERROR');
+      at += 8;
+    } while (at < size);
+  } finally {
+    // An open archive cannot be moved or deleted on Windows.
+    if (inflate) inflate.destroy();
+    if (raw) raw.destroy();
+    await fd.close();
+  }
 }
 
 function tarSource(file) {
-  const raw = fs.createReadStream(file, { highWaterMark: CHUNK });
-  if (plan.archiveKind(file) === 'tar') return raw;
-  const gunzip = zlib.createGunzip();
-  raw.on('error', (err) => gunzip.destroy(err));
-  return raw.pipe(gunzip);
+  if (plan.archiveKind(file) === 'tar') return fs.createReadStream(file, { highWaterMark: CHUNK });
+  return Readable.from(gunzipped(file));
 }
 
 /**
@@ -1197,7 +1358,7 @@ async function walkTarFile(file, visit, ctl = null) {
   const source = tarSource(file);
   if (ctl) ctl.stream = source;
   try {
-    await walkTar(source, visit);
+    return await walkTar(source, visit);
   } catch (err) {
     if (typeof err.code === 'string' && err.code.startsWith('Z_')) {
       if (/incorrect header check|unknown compression method/.test(err.message)) {
@@ -1217,7 +1378,9 @@ async function walkTarFile(file, visit, ctl = null) {
 async function readTar(file) {
   const entries = [];
   const stat = await fsp.stat(file);
-  await walkTarFile(file, (header) => {
+  const walked = await walkTarFile(file, (header) => {
+    // "tar -cf x.tar ." lists the folder itself, which is the one being unpacked into.
+    if (header.isDir && /^\.(\/\.)*\/*$/.test(header.name)) return null;
     entries.push({
       name: header.name.replace(/\/+$/, ''),
       rawName: header.name,
@@ -1249,6 +1412,7 @@ async function readTar(file) {
     archiveBytes: stat.size,
     zip64: false,
     entries,
+    endMarker: walked.ended,
   };
 }
 
@@ -1417,6 +1581,7 @@ async function verify(file, { onProgress = () => {}, ctl = null } = {}) {
   const unchecked = [];
   let checked = 0;
   let bytes = 0;
+  let endMarker;          // a tar only
   const total = archive.entries.reduce((n, e) => n + (e.isDir ? 0 : e.size), 0);
 
   if (archive.kind === 'zip') {
@@ -1441,6 +1606,7 @@ async function verify(file, { onProgress = () => {}, ctl = null } = {}) {
         let size = 0;
         try {
           const stream = await openZipEntry(fd, file, entry);
+          if (ctl) ctl.stream = stream;
           for await (const chunk of stream) {
             crc = crc32(chunk, crc);
             size += chunk.length;
@@ -1448,10 +1614,14 @@ async function verify(file, { onProgress = () => {}, ctl = null } = {}) {
             onProgress({ entry: entry.name, bytes, totalBytes: total, fraction: total ? Math.min(1, bytes / total) : 1 });
           }
         } catch (err) {
-          problems.push({ name: entry.name, detail: err.message });
+          if (ctl && ctl.cancelled) throw new Cancelled();
+          // zlib's own words are about its state, not about the file.
+          problems.push({ name: entry.name, detail: String(err.code).startsWith('Z_') ? words().t('its compressed data is damaged, so it cannot be read') : err.message });
           continue;
+        } finally {
+          if (ctl) ctl.stream = null;
         }
-        if (size !== entry.size) problems.push({ name: entry.name, detail: words().t('it says {size} bytes and holds {held}', { size: entry.size, held: size }) });
+        if (!wholeSize(entry, size)) problems.push({ name: entry.name, detail: words().t('it says {size} bytes and holds {held}', { size: entry.size, held: size }) });
         else if (crc !== (entry.crc >>> 0)) problems.push({ name: entry.name, detail: words().t('the contents do not match the checksum stored with them') });
         else checked++;
       }
@@ -1462,7 +1632,7 @@ async function verify(file, { onProgress = () => {}, ctl = null } = {}) {
     // A tar carries no checksum for the contents, only for its headers, which
     // walkTar already verified. Reading it through proves the gzip layer is
     // intact and that no header is malformed, and that is all it can prove.
-    await walkTarFile(file, (header) => {
+    const walked = await walkTarFile(file, (header) => {
       if (header.isDir) return null;
       if (header.isLink) {
         unchecked.push({ name: header.name, reason: 'link', detail: words().t('this entry is a link, and a link is not read') });
@@ -1479,12 +1649,37 @@ async function verify(file, { onProgress = () => {}, ctl = null } = {}) {
       };
     }, ctl).catch((err) => { throw ctl && ctl.cancelled && !err.cancelled ? new Cancelled() : err; });
     if (ctl && ctl.cancelled) throw new Cancelled();
+    endMarker = walked.ended;
   }
 
-  return { ok: problems.length === 0, checked, problems, unchecked, archive };
+  return { ok: problems.length === 0, checked, problems, unchecked, archive, endMarker };
 }
 
 /* ------------------------------------------------------------- extracting */
+
+/*
+ * The mark a system puts on a downloaded file, so that a program inside it is
+ * still asked about before it runs. Unpacking carries the archive's mark to
+ * everything it makes. Node cannot set it on a Mac, so the system's own xattr
+ * is started, once for many paths rather than once for each.
+ */
+const QUARANTINE = 'com.apple.quarantine';
+const xattr = (args) => new Promise((resolve) => execFile('/usr/bin/xattr', args, (err, out) => resolve(err ? null : out)));
+
+async function downloadMark(file) {
+  if (process.platform === 'darwin') return ((await xattr(['-p', QUARANTINE, file])) || '').trim();
+  if (process.platform === 'win32') return fsp.readFile(`${file}:Zone.Identifier`).catch(() => null);
+  return null;
+}
+
+/** The Mac's mark on all of these. False when the system would not take it. */
+async function quarantine(mark, paths) {
+  let took = true;
+  for (let i = 0; i < paths.length; i += 200) {
+    if ((await xattr(['-w', QUARANTINE, mark, ...paths.slice(i, i + 200)])) === null) took = false;
+  }
+  return took;
+}
 
 async function makeDirectories(root, relative, made) {
   const parts = relative.split('/').filter(Boolean);
@@ -1531,6 +1726,8 @@ async function extract(file, destination, options = {}) {
   const archive = await readArchive(file);
   const root = path.resolve(destination);
   const planned = plan.planExtraction(archive.entries, { keepJunk, platform, onlyPaths });
+  // Stopped while the archive was first being read: nothing has been made yet.
+  if (ctl && ctl.cancelled) throw Object.assign(new Cancelled(), { saved: 0 });
 
   try {
     await fsp.mkdir(path.dirname(root), { recursive: true });
@@ -1546,8 +1743,15 @@ async function extract(file, destination, options = {}) {
     throw writeFailure(err, root);
   }
 
+  // From here a stop has something to tidy, so it is waited for.
+  if (ctl) ctl.tidying = true;
+
   const made = new Set([root]);
   const written = [];
+  const mine = [];          // every file this run finished, as a path
+  const mark = await downloadMark(file);
+  let unmarked = false;
+  let open = null;          // the file being written, until it is all there
   const total = planned.files.reduce((n, f) => n + (f.isDir ? 0 : f.size), 0);
   let bytes = 0;
 
@@ -1565,11 +1769,36 @@ async function extract(file, destination, options = {}) {
     // 'wx' rather than 'w'. Never over, always beside, and if something is
     // already at this path then the plan was wrong and this is the last
     // chance to notice.
-    return fsp.open(target, 'wx', item.entry && item.entry.executable ? 0o755 : 0o644);
+    const handle = await fsp.open(target, 'wx', item.entry && item.entry.executable ? 0o755 : 0o644);
+    open = { handle, target };
+    return handle;
+  };
+
+  /** A file that is all there: marked as the archive is, then dated. */
+  const finished = async (item, size, target) => {
+    // On Windows the mark is a second stream of the file, and writing it moves
+    // the date, so it goes first.
+    if (process.platform === 'win32' && mark) await fsp.writeFile(`${target}:Zone.Identifier`, mark).catch(() => { unmarked = true; });
+    const when = item.entry.mtimeMs;
+    if (when) await fsp.utimes(target, new Date(when), new Date(when)).catch(() => {});
+    mine.push(target);
+    open = null;
+    written.push({ name: item.name, isDir: false, bytes: size });
+  };
+  const markAll = async () => {
+    if (process.platform !== 'darwin' || !mark) return;
+    const there = [...made, ...mine].filter((p) => fs.existsSync(p));
+    if (!(await quarantine(mark, there))) unmarked = true;
+  };
+
+  /** The folders this run made, deepest first, each only if nothing is in it. */
+  const dropEmptyFolders = async () => {
+    for (const dir of [...made].reverse()) await fsp.rmdir(dir).catch(() => {});
   };
 
   try {
     for (const item of planned.files.filter((f) => f.isDir)) {
+      if (ctl && ctl.cancelled) throw new Cancelled();
       await makeDirectories(root, item.segments.join('/'), made);
       written.push({ name: item.name, isDir: true, bytes: 0 });
     }
@@ -1594,7 +1823,7 @@ async function extract(file, destination, options = {}) {
                 // The size in the directory is checked after the data, which is
                 // too late for an entry that claims 10 bytes and inflates to
                 // gigabytes: the disk fills first. So it is enforced as it goes.
-                if (size > entry.size) {
+                if (size > mostBytes(entry)) {
                   done(new Error(words().t('{name} holds more than the {size} bytes the archive says, so the archive is damaged or hostile and nothing was kept', { name: item.name, size: entry.size })));
                   return;
                 }
@@ -1608,13 +1837,10 @@ async function extract(file, destination, options = {}) {
             if (ctl) ctl.stream = null;
             await out.close();
           }
-          if (size !== entry.size || crc !== (entry.crc >>> 0)) {
+          if (!wholeSize(entry, size) || crc !== (entry.crc >>> 0)) {
             throw new Error(words().t('{name} does not match the checksum stored with it, so the archive is damaged and this extraction is incomplete', { name: item.name }));
           }
-          if (entry.mtimeMs) {
-            await fsp.utimes(path.resolve(root, ...item.segments), new Date(entry.mtimeMs), new Date(entry.mtimeMs)).catch(() => {});
-          }
-          written.push({ name: item.name, isDir: false, bytes: size });
+          await finished(item, size, path.resolve(root, ...item.segments));
         }
       } finally {
         await fd.close();
@@ -1642,24 +1868,34 @@ async function extract(file, destination, options = {}) {
           },
           async end() {
             await out.close();
-            written.push({ name: item.name, isDir: false, bytes: size });
+            if (size < item.entry.size) return;   // cut short: not a finished file
+            await finished(item, size, path.resolve(root, ...item.segments));
           },
         };
       }, ctl);
     }
     // A stop that came while the last entry was going out still counts: the
-    // folder is removed and the run says it was stopped, not that it finished.
+    // run says it was stopped, not that it finished.
     if (ctl && ctl.cancelled) throw new Cancelled();
 
     // Everything was left out: nothing is unpacked, so no empty folder is kept
     // to be shown as if it were a result.
-    if (!written.length) await fsp.rm(root, { recursive: true, force: true });
+    if (!written.length) await dropEmptyFolders();
+    else await markAll();
   } catch (err) {
-    // A failed extraction leaves nothing behind. The folder was created here
-    // and nothing else can have put anything in it, so removing it is safe in
-    // a way that removing a folder somebody chose would not be.
-    await fsp.rm(root, { recursive: true, force: true }).catch(() => {});
-    throw ctl && ctl.cancelled && !err.cancelled ? new Cancelled() : err;
+    // Only what this run made goes: never a file somebody else put here, and a
+    // folder only once it is empty. A stop keeps the files that are finished,
+    // a failure does not.
+    const stopped = Boolean((ctl && ctl.cancelled) || err.cancelled);
+    if (open) {
+      await open.handle.close().catch(() => {});
+      await fsp.rm(open.target, { force: true }).catch(() => {});
+    }
+    if (!stopped) for (const target of mine) await fsp.rm(target, { force: true }).catch(() => {});
+    await dropEmptyFolders();
+    if (!stopped) throw err;
+    await markAll();
+    throw Object.assign(new Cancelled(), { saved: mine.length });
   }
 
   return {
@@ -1674,6 +1910,8 @@ async function extract(file, destination, options = {}) {
     bytes,
     skipped: planned.skipped,
     warnings: planned.warnings,
+    // True when the download mark could not be put on what was unpacked.
+    unmarked,
   };
 }
 

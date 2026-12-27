@@ -72,6 +72,7 @@ name, link, unreadable file) or not checked, each named in `skipped`,
 `unchecked` or an `error` line; 2 a usage mistake or an
 output that already exists, nothing started; 1 failed, or `check` found
 damage; 129, 130 or 143 stopped by a signal, part files removed.
+3 is also a tar with no end marker (`extract`, `list`, `check`).
 
 ## Report back
 

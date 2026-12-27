@@ -78,5 +78,5 @@ OPEN, not fixed, and yours to price
 chain: the bare zipper, two open tapes running into a slider. Measurably correct and
 kept for comparison. Replaced for a reason no measurement finds: it draws a synonym for
 the tool's name and never says what is being zipped. Generator kept as
-scripts/make-icon.chain.mjs, and the mid-zip folder as make-icon.split.mjs. Nothing
+scripts/make-icon.chain.mjs (in this repository's history, before kit 1.9.0), and the mid-zip folder as make-icon.split.mjs. Nothing
 builds from either.

@@ -21,6 +21,7 @@ const path = require('node:path');
 
 const plan = require('./plan.js');
 const engine = require('./engine.cjs');
+const { switchOn } = require('./kit/options.cjs');
 
 const VERSION = require('../package.json').version;
 const VERBS = ['make', 'extract', 'list', 'check'];
@@ -63,7 +64,7 @@ const EXIT = [
   { code: 0, meaning: 'Done. make: everything asked for went in. extract: every entry that was not junk was written. check: every entry was read and matched.' },
   { code: 1, meaning: 'Failed, or check found the archive damaged. Nothing usable was written.' },
   { code: 2, meaning: 'Usage: a bad option, a missing value, no verb, a missing input, or an output path that already exists. Nothing was started.' },
-  { code: 3, meaning: 'Partly done, the same for make, extract and check: the work was done, and some entries were refused, could not be read, or (check) could not be checked. Each one is named. Junk left out on purpose does not count. A check that read nothing at all is also 3, never 0.' },
+  { code: 3, meaning: 'Partly done, the same for make, extract and check: the work was done, and some entries were refused, could not be read, or (check) could not be checked. Each one is named. Junk left out on purpose does not count. A check that read nothing at all is also 3, never 0. 3 is also a tar with no end marker (extract, list, check).' },
   { code: 129, meaning: 'Stopped by a hang-up. Part files removed.' },
   { code: 130, meaning: 'Stopped with Ctrl-C. Part files removed.' },
   { code: 143, meaning: 'Stopped by a terminate signal. Part files removed.' },
@@ -118,17 +119,21 @@ function parseArgs(argv) {
     const named = OPTIONS.find((o) => o.flags.includes(flag));
     if (named) parsed.given.push({ flag, name: named.name });
 
+    const on = () => switchOn(flag, inline, UsageError);
+
     switch (flag) {
       case '-o': case '--output': parsed.output = value(); break;
       case '--level': parsed.level = value(); break;
-      case '--store': parsed.level = 'store'; break;
-      case '--smallest': parsed.level = 'small'; break;
-      case '--keep-junk': parsed.keepJunk = true; break;
-      case '--portable-names': parsed.portable = true; break;
-      case '--dry-run': parsed.dryRun = true; break;
-      case '--json': parsed.json = true; break;
-      case '--progress': parsed.progress = true; break;
-      case '--quiet': parsed.quiet = true; break;
+      case '--store': if (on()) parsed.level = 'store'; break;
+      case '--smallest': if (on()) parsed.level = 'small'; break;
+      case '--keep-junk': parsed.keepJunk = on(); break;
+      case '--portable-names': parsed.portable = on(); break;
+      case '--dry-run': parsed.dryRun = on(); break;
+      case '--json': parsed.json = on(); break;
+      case '--progress': parsed.progress = on(); break;
+      case '--quiet': parsed.quiet = on(); break;
+      // Answered in main() when on, so only =false gets this far.
+      case '--help': case '--version': case '--describe': on(); break;
       default:
         if (flag.startsWith('-') && flag !== '-') throw new UsageError(`I do not know the option ${flag}.`);
         if (parsed.verb === null && parsed.inputs.length === 0 && VERBS.includes(flag)) parsed.verb = flag;
@@ -197,7 +202,7 @@ const report = {
   line(object) { if (this.on) process.stdout.write(`${JSON.stringify(object)}\n`); },
   result(object) { this.counts.results++; this.counts.skipped += Array.isArray(object.skipped) ? object.skipped.length : 0; this.line({ type: 'result', ok: true, ...object }); },
   error(code, message, extra = {}) { this.counts.failed++; this.line({ type: 'error', ok: false, code, message, ...extra }); },
-  done(exit) { this.line({ type: 'done', ok: exit === 0, ...this.counts, exit }); },
+  done(exit, extra) { this.line({ type: 'done', ok: exit === 0, ...this.counts, exit, ...extra }); },
 };
 
 /**
@@ -291,6 +296,23 @@ function isoTime(ms) {
 
 /* --- the verbs ---------------------------------------------------------- */
 
+// A tar cut between two entries is byte for byte one without its end blocks, so this is all there is to say.
+const NO_END = 'this tar has no end marker, so whether files are missing from its end cannot be told';
+const endWarnings = (read, archive) => (read.endMarker === false ? [{ kind: 'end-marker', name: path.basename(archive), detail: NO_END }] : []);
+const endFields = (read) => (read.endMarker === false ? { endMarker: false } : {});
+
+/**
+ * Such a tar is a warning, not plain success: an error line of its own and
+ * exit 3. `said` is that the run has already printed the sentence; --quiet
+ * and --json silence that, and keep errors on stderr. True when there was one.
+ */
+function noEndMarker(parsed, read, input, said = true) {
+  if (read.endMarker !== false) return false;
+  report.error('no-end-marker', `${path.basename(input)}: ${NO_END}`, { input });
+  if (!said || report.on || parsed.quiet) process.stderr.write(`${shown(path.basename(input))}: ${NO_END}\n`);
+  return true;
+}
+
 /*
  * A device name given with -o is refused before anything is read. On Windows
  * the write goes to the device and reports success, so without this the tool
@@ -323,13 +345,13 @@ async function readOrSay(archive) {
   try {
     return await engine.readArchive(archive);
   } catch (err) {
-    if (!['not-an-archive', 'damaged', 'unreadable'].includes(err.code)) err.code = 'damaged';
+    if (!['not-an-archive', 'damaged', 'unreadable', 'sparse'].includes(err.code)) err.code = 'damaged';
     throw err;
   }
 }
 
 // What a signal has to stop, and where a stopped run might have left a part.
-const running = { ctl: null, partDir: null, partPrefix: null, folder: null, signal: null };
+const running = { ctl: null, partDir: null, partPrefix: null, signal: null, stopped: 'Stopped.', saved: null };
 
 // A signal that arrived before the work began still stops it, at once.
 function startControl() {
@@ -340,6 +362,8 @@ function startControl() {
 
 async function make(parsed) {
   if (!parsed.inputs.length) throw new UsageError('make what? Name the files or folders to put in the archive.');
+  // The archive is written under another name and renamed when whole, so this holds wherever the stop lands.
+  running.stopped = 'Stopped. Nothing half made was left behind.';
   for (const input of parsed.inputs) {
     if (!fs.existsSync(input)) throw new UsageError(`there is nothing at ${input}.`);
   }
@@ -426,85 +450,103 @@ async function extract(parsed) {
     const fileItems = planned.files.filter((f) => !f.isDir);
     const bytes = fileItems.reduce((n, f) => n + (f.size || 0), 0);
     say(parsed, `Would unpack ${path.basename(archive)} into ${path.basename(dest)}: ${many(fileItems.length, 'file')}, ${plan.humanSize(bytes)}.`);
-    reportNotes(parsed, planned);
+    const warnings = [...planned.warnings, ...endWarnings(read, archive)];
+    reportNotes(parsed, { skipped: planned.skipped, warnings });
     report.result({
       dryRun: true, action: 'extract', input: archive, output: dest, archive, folder: dest,
       bytes, files: fileItems.length, directories: planned.files.length - fileItems.length,
-      skipped: planned.skipped, warnings: planned.warnings,
+      skipped: planned.skipped, warnings, ...endFields(read),
     });
+    const cut = noEndMarker(parsed, read, archive);
     if (!parsed.json) process.stdout.write(`${dest}\n`);
-    return planned.skipped.some((s) => !EXTRACT_PURPOSEFUL.has(s.reason)) ? 3 : 0;
+    return cut || planned.skipped.some((s) => !EXTRACT_PURPOSEFUL.has(s.reason)) ? 3 : 0;
   }
 
   say(parsed, `Opening ${path.basename(archive)} into ${path.basename(dest)}.`);
   if (plan.archiveKind(archive) !== 'zip') say(parsed, 'A tar has no index, so it is read through once before the first file comes out.');
   startControl();
-  running.folder = dest;
+  running.stopped = 'Stopped. Nothing was written.';
+  running.saved = 0;
+  // How a stop from here on is said: what is in the folder to keep.
+  const stoppedAt = (saved) => {
+    running.saved = saved;
+    if (saved) running.stopped = `Stopped. ${saved} ${saved === 1 ? 'file was' : 'files were'} saved in ${dest}.`;
+  };
   let result;
   try {
     result = await engine.extract(archive, dest, {
       keepJunk: parsed.keepJunk, onProgress: reporter(parsed, 'extract'), ctl: running.ctl,
     });
   } catch (err) {
-    if (!err.cancelled && !['not-an-archive', 'damaged', 'unreadable', 'failed'].includes(err.code)) err.code = 'damaged';
+    if (err.cancelled) stoppedAt(err.saved);
+    if (!err.cancelled && !['not-an-archive', 'damaged', 'unreadable', 'sparse', 'failed'].includes(err.code)) err.code = 'damaged';
     throw err;
   } finally {
     running.ctl = null;
   }
-  running.folder = null;
+  stoppedAt(result.files);
   clearProgress(parsed);
 
   say(parsed, result.created
     ? `${many(result.files, 'file')} and ${many(result.directories, 'folder')}, ${plan.humanSize(result.bytes)}.`
     : 'Nothing was unpacked, and no folder was made.');
+  if (result.unmarked) result.warnings.push({ kind: 'unmarked', name: path.basename(result.path), detail: 'the archive is marked as downloaded and that mark could not be put on what was unpacked, so nothing here will be asked about before it runs' });
+  result.warnings.push(...endWarnings(result.archive, archive));
   reportNotes(parsed, result);
 
   report.result({
     action: 'extract', input: archive, output: result.created ? result.path : null, archive, folder: result.created ? result.path : null,
     unpacked: result.created,
     bytes: result.bytes, files: result.files, directories: result.directories,
-    skipped: result.skipped, warnings: result.warnings,
+    skipped: result.skipped, warnings: result.warnings, ...endFields(result.archive),
   });
   // An extraction that refused something is not a failure, but it is not a
   // clean success either, and a script should be able to tell. Junk is left
   // out by design and --keep-junk brings it back, so it is the one exception.
   const failed = reportFailures(parsed, archive, result.skipped, (s) => !EXTRACT_PURPOSEFUL.has(s.reason));
+  const cut = noEndMarker(parsed, result.archive, archive);
   if (!parsed.json && result.created) process.stdout.write(`${result.path}\n`);
-  return failed ? 3 : 0;
+  return failed || cut ? 3 : 0;
 }
 
 async function list(parsed) {
   const archive = oneArchive(parsed);
   const read = await readOrSay(archive);
   const found = engine.inspect(read);
+  if (read.endMarker === false) found.notes.push({ kind: 'end-marker', count: 1, message: NO_END, examples: [] });
+  // Each entry with what extract would do to it when it would not write it.
+  const marked = plan.markEntries(read.entries, plan.planExtraction(read.entries, { platform: process.platform }));
 
   if (parsed.json) {
     report.result({
       action: 'list', input: archive, output: null, archive,
       bytes: read.archiveBytes, kind: read.kind, archiveBytes: read.archiveBytes, zip64: read.zip64,
-      entries: read.entries.map((e) => ({
+      entries: read.entries.map((e, i) => ({
         name: e.name, size: e.size, compressedSize: e.compressedSize,
         method: e.method, isDir: e.isDir, isLink: e.isLink,
         encrypted: e.encrypted, encoding: e.encoding, mtime: isoTime(e.mtimeMs),
         safe: plan.entryPath(e.name).ok,
+        ...(marked[i].refusal ? { leftOut: marked[i].refusal } : {}),
       })),
-      notes: found.notes,
+      notes: found.notes, ...endFields(read),
     });
-    return 0;
+    return noEndMarker(parsed, read, archive) ? 3 : 0;
   }
 
   const widest = read.entries.reduce((n, e) => Math.max(n, plan.humanSize(e.size).length), 0);
-  for (const entry of read.entries) {
+  for (const [i, entry] of read.entries.entries()) {
     const size = entry.isDir ? '' : plan.humanSize(entry.size);
-    const mark = !plan.entryPath(entry.name).ok ? ' <- refused, this points outside the folder'
-      : entry.isLink ? ' <- a link, which is not created'
-        : entry.encrypted ? ' <- password protected' : '';
+    const why = marked[i].refusal;
+    const mark = !why ? ''
+      : why.reason === 'link' ? ' <- a link, which is not created'
+        : why.reason === 'encrypted' ? ' <- password protected'
+          : ` <- ${why.reason === 'unsafe' ? 'refused' : 'left out'}: ${shown(why.detail)}`;
     process.stdout.write(`${size.padStart(widest)}  ${shown(entry.name)}${entry.isDir && !entry.name.endsWith('/') ? '/' : ''}${mark}\n`);
   }
   const files = read.entries.filter((e) => !e.isDir).length;
   say(parsed, `\n${many(files, 'file')}, ${plan.humanSize(read.entries.reduce((n, e) => n + e.size, 0))} unpacked, ${plan.humanSize(read.archiveBytes)} as it stands.`);
   for (const note of found.notes) say(parsed, `  ${note.message}`);
-  return 0;
+  return noEndMarker(parsed, read, archive) ? 3 : 0;
 }
 
 async function check(parsed) {
@@ -515,7 +557,7 @@ async function check(parsed) {
   try {
     result = await engine.verify(archive, { onProgress: reporter(parsed, 'check'), ctl: running.ctl });
   } catch (err) {
-    if (err.code !== 'not-an-archive' && !err.cancelled) err.code = 'damaged';
+    if (!['not-an-archive', 'sparse'].includes(err.code) && !err.cancelled) err.code = 'damaged';
     throw err;
   } finally {
     running.ctl = null;
@@ -528,6 +570,7 @@ async function check(parsed) {
     action: 'check', input: archive, archive, kind: result.archive.kind,
     checked: result.checked, problems: result.problems, unchecked: result.unchecked, notes: found.notes,
   };
+  if (result.endMarker === false) fields.endMarker = false;
   if (result.ok) {
     report.result({ ...fields, output: null, bytes: result.archive.archiveBytes });
   }
@@ -566,10 +609,17 @@ async function check(parsed) {
       process.stdout.write(`${damaged}\n`);
       for (const problem of result.problems) process.stdout.write(`  ${shown(problem.name)}: ${shown(problem.detail)}\n`);
     }
+    if (result.endMarker === false) process.stdout.write(`  ${NO_END}\n`);
     for (const note of found.notes) say(parsed, `  ${note.message}`);
   }
   if (!result.ok) return 1;
-  return partial ? 3 : 0;
+  // Its sentence is on stdout already, so stderr has it only where stdout is JSON.
+  const cut = result.endMarker === false;
+  if (cut) {
+    report.error('no-end-marker', `${path.basename(archive)}: ${NO_END}`, { input: archive });
+    if (parsed.json) process.stderr.write(`${shown(path.basename(archive))}: ${NO_END}\n`);
+  }
+  return partial || cut ? 3 : 0;
 }
 
 /* --- help and describe -------------------------------------------------- */
@@ -652,7 +702,9 @@ ${optionLines('all')}
 Exit status: 0 done, 1 failed or damaged, 2 usage, 3 partly done: make or extract
 wrote it with some entries refused, left out (a duplicate name, an unsafe name,
 a link, an unreadable file) or unreadable, or check could not read some entries,
-each one named. With --json every outcome,
+each one named.
+3 is also a tar with no end marker (extract, list, check).
+With --json every outcome,
 a bad option included, is JSON lines on stdout ending in a "done" line, and the
 reason also goes to stderr. Put -- after every option and before a name that
 starts with a dash: everything after it is a name, -o included.
@@ -711,9 +763,9 @@ function describe() {
       fields: { action: 'string', input: 'path', output: 'path or null', bytes: 'integer' },
       byVerb: {
         make: { inputs: 'array of paths', archive: 'path', entries: 'integer', originalBytes: 'integer', zip64: 'boolean', skipped: 'array of {name, reason, detail}', warnings: 'array of {name, kind, detail}', dryRun: 'boolean, only with --dry-run' },
-        extract: { archive: 'path', folder: 'path, or null when every entry was left out and no folder was made', unpacked: 'boolean', files: 'integer', directories: 'integer', skipped: 'array of {name, reason, detail}', warnings: 'array of {name, kind, detail}', dryRun: 'boolean, only with --dry-run' },
-        list: { archive: 'path', kind: 'string', archiveBytes: 'integer', zip64: 'boolean', entries: 'array of {name, size, compressedSize, method, isDir, isLink, encrypted, encoding, mtime, safe}', notes: 'array' },
-        check: { archive: 'path', kind: 'string', checked: 'integer', problems: 'array of {name, detail}', unchecked: 'array of {name, reason, detail}: entries that were not read, which make the exit 3', notes: 'array' },
+        extract: { archive: 'path', folder: 'path, or null when every entry was left out and no folder was made', unpacked: 'boolean', files: 'integer', directories: 'integer', skipped: 'array of {name, reason, detail}', warnings: 'array of {name, kind, detail}', endMarker: 'false, only for a tar with no end marker', dryRun: 'boolean, only with --dry-run' },
+        list: { archive: 'path', kind: 'string', archiveBytes: 'integer', zip64: 'boolean', entries: 'array of {name, size, compressedSize, method, isDir, isLink, encrypted, encoding, mtime, safe, and leftOut {reason, detail} on an entry extract would not write}', notes: 'array', endMarker: 'false, only for a tar with no end marker' },
+        check: { archive: 'path', kind: 'string', checked: 'integer', problems: 'array of {name, detail}', unchecked: 'array of {name, reason, detail}: entries that were not read, which make the exit 3', notes: 'array', endMarker: 'false, only for a tar with no end marker' },
       },
       errors: {
         usage: 'the command line was wrong',
@@ -728,6 +780,8 @@ function describe() {
         special: 'make: a device, socket or pipe was left out; extract: a special tar entry was not created; check: a special tar entry has nothing to read (exit 3)',
         method: 'extract, check: an entry uses a compression method this tool does not carry (exit 3)',
         duplicate: 'make, extract: a second entry for the same path (names equal ignoring case and accents spelled two ways) was not written (exit 3)',
+        'no-end-marker': 'extract, list, check: a tar with no end marker (exit 3)',
+        sparse: 'extract, list, check: a tar that stores files with their empty stretches left out (GNU tar -S); nothing is written (exit 1)',
         failed: 'anything else',
       },
     },
@@ -742,7 +796,7 @@ function describe() {
       'never writes over an input or an existing file or folder',
       'never writes outside the folder being extracted into',
       'the archive is written to a temporary name and renamed into place, so a stopped run leaves no half archive',
-      'a failed or stopped extraction removes the folder it created',
+      'a failed extraction removes what it made; a stopped one keeps the finished files; neither removes a file it did not make',
       'list and check write nothing',
       'no network connection of any kind',
       'never prompts',
@@ -763,12 +817,16 @@ async function main(argv) {
   // included: a bad option beside them still gets an answer, no file is
   // opened, stdin is never read and nothing is started (CONTRACT.md section 2).
   const flags = flagsPart(argv);
-  if (flags.includes('-h') || flags.includes('--help')) { process.stdout.write(`${usage()}\n`); return 0; }
-  if (flags.includes('-V') || flags.includes('--version')) { process.stdout.write(`${VERSION}\n`); return 0; }
-  if (flags.includes('--describe')) { process.stdout.write(`${JSON.stringify(describe(), null, 2)}\n`); return 0; }
+  const asked = (...names) => flags.some((f) => {
+    const [name, ...written] = f.split('=');
+    return names.includes(name) && (!written.length || switchOn(name, written.join('='), UsageError));
+  });
+  // --json=false is off; a word that is neither is refused further on, in JSON.
+  report.on = flags.some((f) => /^--json(=(?!(false|no|off|0)$).*)?$/i.test(f));
+  if (asked('-h', '--help')) { process.stdout.write(`${usage()}\n`); return 0; }
+  if (asked('-V', '--version')) { process.stdout.write(`${VERSION}\n`); return 0; }
+  if (asked('--describe')) { process.stdout.write(`${JSON.stringify(describe(), null, 2)}\n`); return 0; }
 
-  // --json=anything is --json, the same as parseArgs takes it.
-  report.on = flags.some((f) => f === '--json' || f.startsWith('--json='));
   const parsed = parseArgs(argv);
 
   if (!parsed.verb) {
@@ -815,7 +873,6 @@ function drainStdout() {
  * is removed here and the process leaves without waiting for it.
  */
 function removeParts() {
-  if (running.folder) { try { fs.rmSync(running.folder, { recursive: true, force: true }); } catch (e) { /* gone already */ } }
   if (running.partDir && running.partPrefix) {
     try {
       for (const name of fs.readdirSync(running.partDir)) {
@@ -829,7 +886,12 @@ function onSignal(code) {
   if (running.signal) return;
   running.signal = code;
   if (running.ctl) running.ctl.cancel();
-  setTimeout(() => { removeParts(); finish(code, failure('cancelled', 'Stopped.')); }, 2000).unref();
+  // An unpack that has made its folder is left to tidy up, however long it takes.
+  setTimeout(() => {
+    if (running.ctl && running.ctl.tidying) return;
+    removeParts();
+    finish(code, failure('cancelled', running.stopped));
+  }, 2000).unref();
 }
 
 let finished = false;
@@ -845,7 +907,7 @@ async function finish(code, err) {
     // from somebody else's archive, so it is escaped.
     process.stderr.write(word === 'usage' ? `${message}\n\nTry justzip --help\n` : `${shown(message)}\n`);
   }
-  report.done(code);
+  report.done(code, running.signal && running.saved !== null ? { saved: running.saved } : {});
   await drainStdout();
   process.exit(code);
 }
@@ -859,10 +921,10 @@ if (require.main === module) {
   main(process.argv.slice(2)).then(
     // A stop that came too late for the engine to act on is still a stop: the
     // run says so rather than reporting done.
-    (code) => (running.signal ? finish(running.signal, failure('cancelled', 'Stopped.')) : finish(code)),
+    (code) => (running.signal ? finish(running.signal, failure('cancelled', running.stopped)) : finish(code)),
     (err) => {
       // The engine has already removed its own part file or folder by now.
-      if (running.signal) return finish(running.signal, failure('cancelled', 'Stopped.'));
+      if (running.signal) return finish(running.signal, failure('cancelled', running.stopped));
       return finish(err instanceof UsageError ? 2 : 1, err);
     },
   );

@@ -22,3 +22,8 @@
 @media (max-height: 700px) {
   #done-notes { max-height: 3.4em; overflow-y: auto; }
 }
+
+/* Unpack it and, beside it, Check it, the same height. The second button is opaque so that nothing
+   shows through it when the pair is stuck to the foot of a short window. */
+#open-actions { align-items: stretch; }
+#check-go { flex: none; white-space: nowrap; background: var(--bg); }

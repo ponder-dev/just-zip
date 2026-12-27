@@ -627,3 +627,290 @@ test('a cancelled write leaves nothing behind', async () => {
   assert.equal(fs.existsSync(path.join(dir, 'out.zip')), false);
   assert.equal(fs.readdirSync(dir).filter((n) => n.includes('.part-')).length, 0);
 });
+
+/* ======================================================= downloaded files === */
+
+test('what comes out of a downloaded archive carries the archive\'s download warning', { skip: process.platform !== 'darwin' && 'the mark is read and written here with macOS xattr' }, async () => {
+  const dir = workspace();
+  const source = path.join(dir, 'in');
+  write(source, 'app.app/Contents/x', 'x');
+  write(source, 'run.command', 'echo hi');
+  const { out } = await makeArchive(dir, [source]);
+  const mark = '0083;65000000;Safari;ABC';
+  execFileSync('xattr', ['-w', 'com.apple.quarantine', mark, out]);
+
+  const dest = path.join(dir, 'out');
+  await engine.extract(out, dest);
+  for (const name of ['', 'in/app.app', 'in/app.app/Contents/x', 'in/run.command']) {
+    assert.equal(execFileSync('xattr', ['-p', 'com.apple.quarantine', path.join(dest, name)], { encoding: 'utf8' }).trim(), mark, name);
+  }
+});
+
+test('what comes out of a downloaded archive carries its Windows zone mark', { skip: process.platform !== 'win32' && 'the Zone.Identifier stream is NTFS' }, async () => {
+  const dir = workspace();
+  write(path.join(dir, 'in'), 'run.cmd', 'echo hi');
+  const { out } = await makeArchive(dir, [path.join(dir, 'in')]);
+  fs.writeFileSync(`${out}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n');
+  await engine.extract(out, path.join(dir, 'out'));
+  assert.match(fs.readFileSync(path.join(dir, 'out', 'in', 'run.cmd') + ':Zone.Identifier', 'utf8'), /ZoneId=3/);
+});
+
+/* ============================================= zips at the old size limits === */
+
+const lone = (name) => ({ name, isDir: false, size: 0, mtimeMs: 1e12, method: 'store', utf8: false, data: Buffer.alloc(0) });
+
+/* A zip the way the Mac's own zipper writes one past the old limits: no zip64
+ * records at all, and every number cut to the width of its field. */
+function macZip(file, entries) {
+  const fd = fs.openSync(file, 'w');
+  let at = 0;
+  const central = [];
+  const low = (n) => n % 2 ** 32;
+  for (const e of entries) {
+    const record = { name: e.name, method: e.method || 'store', mtimeMs: 1e12, crc: e.crc || 0, size: low(e.size || 0), compressedSize: low(e.packed || 0), offset: low(at) };
+    const head = engine.localHeader(record);
+    fs.writeSync(fd, head, 0, head.length, at);
+    at += head.length;
+    if (e.data) fs.writeSync(fd, e.data, 0, e.data.length, at);
+    at += e.packed || 0;          // without data, a hole: it reads as zeros and takes no disk
+    central.push(engine.centralHeader(record));
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(engine.SIG_EOCD, 0);
+  end.writeUInt16LE(entries.length % 65536, 8);
+  end.writeUInt16LE(entries.length % 65536, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(low(at), 16);
+  fs.writeSync(fd, directory, 0, directory.length, at);
+  fs.writeSync(fd, end, 0, end.length, at + directory.length);
+  fs.closeSync(fd);
+  return file;
+}
+
+/** CRC of so many megabytes of zeros and then `rest` more. */
+function zeroCrc(megabytes, rest) {
+  const mb = Buffer.alloc(1 << 20);
+  let crc = 0;
+  for (let i = 0; i < megabytes; i++) crc = engine.crc32(mb, crc);
+  return engine.crc32(Buffer.alloc(rest), crc);
+}
+
+test('a zip of exactly 65535 entries reads back', async () => {
+  const dir = workspace();
+  const out = path.join(dir, 'a.zip');
+  await engine.writeZip(Array.from({ length: 65535 }, (_, i) => lone(`f${i}`)), out);
+  assert.equal((await engine.readArchive(out)).entries.length, 65535);
+});
+
+test('a count that wrapped past 65535 is read, and a short index is still damaged', async () => {
+  const dir = workspace();
+  const out = macZip(path.join(dir, 'many.zip'), Array.from({ length: 65538 }, (_, i) => ({ name: `f${i}` })));
+  assert.equal((await engine.readArchive(out)).entries.length, 65538);
+  const bytes = fs.readFileSync(out);
+  bytes.writeUInt16LE(3, bytes.length - 12);
+  fs.writeFileSync(out, bytes);
+  await assert.rejects(engine.readArchive(out), /damaged/);
+});
+
+test('a size that wrapped past 4GB is checked against the whole file', async () => {
+  const dir = workspace();
+  const block = require('node:zlib').deflateRawSync(Buffer.alloc(1 << 20), { finishFlush: require('node:zlib').constants.Z_FULL_FLUSH });
+  const data = Buffer.concat([...Array(4096).fill(block), require('node:zlib').deflateRawSync(Buffer.alloc(100))]);
+  const out = macZip(path.join(dir, 'big.zip'), [{ name: 'big.bin', method: 'deflate', size: 2 ** 32 + 100, packed: data.length, data, crc: zeroCrc(4096, 100) }]);
+  const result = await engine.verify(out);
+  assert.deepEqual(result.problems, []);
+  assert.equal(result.checked, 1);
+});
+
+test('an index and offsets past 4GB are found where they really are', { skip: process.platform === 'win32' && 'the holes would take real disk there' }, async () => {
+  const dir = workspace();
+  const out = macZip(path.join(dir, 'wide.zip'), [
+    { name: 'a', size: 2 ** 32 + 10, packed: 2 ** 32 + 10, crc: zeroCrc(4096, 10) },
+    { name: 'b', size: 5, packed: 5, data: Buffer.from('hello'), crc: engine.crc32(Buffer.from('hello')) },
+  ]);
+  const result = await engine.verify(out);
+  assert.deepEqual(result.problems, []);
+  assert.equal(result.checked, 2);
+  fs.rmSync(out);
+});
+
+/* ==================================================== names and dates === */
+
+test('the real name in the Unicode extra field is the one used', async () => {
+  const dir = workspace();
+  const old = Buffer.from('xx.txt');
+  const real = '\u65e5\u672c\u8a9e.txt';
+  const out = path.join(dir, 'u.zip');
+  await engine.writeZip([lone('xx.txt')], out);
+  // Put the extra field on the index record by hand.
+  const bytes = fs.readFileSync(out);
+  const end = bytes.length - 22;
+  const start = bytes.readUInt32LE(end + 16);
+  const field = Buffer.alloc(9);
+  field.writeUInt16LE(0x7075, 0);
+  field.writeUInt16LE(5 + Buffer.byteLength(real), 2);
+  field.writeUInt8(1, 4);
+  field.writeUInt32LE(engine.crc32(old), 5);
+  const extra = Buffer.concat([field, Buffer.from(real)]);
+  const record = Buffer.from(bytes.subarray(start, end));
+  record.writeUInt16LE(record.readUInt16LE(30) + extra.length, 30);
+  const tail = Buffer.from(bytes.subarray(end));
+  tail.writeUInt32LE(record.length + extra.length, 12);
+  fs.writeFileSync(out, Buffer.concat([bytes.subarray(0, start), record, extra, tail]));
+
+  assert.equal((await engine.readArchive(out)).entries[0].name, real);
+  // A field left behind by a tool that then renamed the entry is not believed.
+  const renamed = fs.readFileSync(out);
+  renamed.write('yy', start + 46);
+  fs.writeFileSync(out, renamed);
+  assert.equal((await engine.readArchive(out)).entries[0].name, 'yy.txt');
+});
+
+/* ==================================================== tars with holes === */
+
+function tarEntry(name, data, type = '0') {
+  const head = Buffer.alloc(512);
+  head.write(name, 0);
+  head.write('0000644\0', 100);
+  head.write(`${data.length.toString(8).padStart(11, '0')}\0`, 124);
+  head.write('00000000000\0', 136);
+  head.fill(' ', 148, 156);
+  head.write(type, 156);
+  head.write(`${head.reduce((n, b) => n + b, 0).toString(8).padStart(6, '0')}\0 `, 148);
+  return Buffer.concat([head, Buffer.from(data), Buffer.alloc((512 - (data.length % 512)) % 512)]);
+}
+
+test('a tar with a blanked stretch, or cut after a name header, is damaged', async () => {
+  const dir = workspace();
+  const [a, b, c] = ['a', 'b', 'c'].map((n) => tarEntry(n, 'x'.repeat(700)));
+  const many = Buffer.concat(Array.from({ length: 4000 }, (_, i) => tarEntry(`f${i}`, 'x'.repeat(700))));
+  const cases = {
+    'hole.tar': Buffer.concat([a, Buffer.alloc(512), c, Buffer.alloc(1024)]),
+    'start.tar': Buffer.concat([Buffer.alloc(a.length), b, Buffer.alloc(1024)]),
+    'blank.tar': Buffer.concat([many.subarray(0, a.length * 2000), Buffer.alloc(a.length * 2000)]),
+    'name.tar': Buffer.concat([a, tarEntry('././@LongLink', 'n'.repeat(150), 'L')]),
+  };
+  for (const [name, bytes] of Object.entries(cases)) {
+    fs.writeFileSync(path.join(dir, name), bytes);
+    await assert.rejects(engine.verify(path.join(dir, name)), (e) => e.code === 'damaged', name);
+  }
+});
+
+test('a good tar is not damaged by ordinary padding, or for lacking its end blocks', async () => {
+  const dir = workspace();
+  const a = tarEntry('a', 'x');
+  const pad = (to) => Buffer.concat([a, Buffer.alloc(to - a.length)]);
+  const cases = {
+    'record.tar': [pad(10240), true],
+    'wide.tar': [pad(65536), true],
+    'huge.tar': [pad(1 << 20), true],
+    // tar -b 100 and -b 63: one record, and a few of them with the last nearly empty.
+    'b100.tar': [pad(51200), true],
+    'b63.tar': [Buffer.concat([tarEntry('big', 'x'.repeat(63 * 512 * 3 - 512)), Buffer.alloc(63 * 512)]), true],
+    'short.tar': [Buffer.concat([a, Buffer.alloc(512)]), true],
+    'junk.tar': [Buffer.concat([pad(10240), Buffer.from('signed by somebody'.repeat(40))]), true],
+    'bare.tar': [a, false],
+  };
+  for (const [name, [bytes, marked]] of Object.entries(cases)) {
+    fs.writeFileSync(path.join(dir, name), bytes);
+    const result = await engine.verify(path.join(dir, name));
+    assert.equal(result.ok, true, name);
+    assert.equal(result.checked, 1, name);
+    assert.equal(result.endMarker, marked, name);
+  }
+});
+
+test('a tar of "." has no entry for the folder itself', { skip: !SYSTEM_TAR && 'no tar here' }, async () => {
+  const dir = workspace();
+  write(path.join(dir, 'in'), 'sub/b.txt', 'b');
+  execFileSync(SYSTEM_TAR, ['-cf', '../x.tar', '.'], { cwd: path.join(dir, 'in') });
+  const result = await engine.extract(path.join(dir, 'x.tar'), path.join(dir, 'out'));
+  assert.deepEqual(result.skipped, []);
+  assert.equal(fs.readFileSync(path.join(dir, 'out', 'sub', 'b.txt'), 'utf8'), 'b');
+});
+
+/* ================================================= stopping an unpack === */
+
+test('a stopped unpack keeps what it finished and whatever somebody else put there', async () => {
+  const dir = workspace();
+  const out = path.join(dir, 'a.zip');
+  await engine.writeZip([1, 2, 3, 4].map((n) => ({ ...lone(`d/f${n}`), data: Buffer.from('x'), size: 1 })), out);
+  if (process.platform === 'darwin') execFileSync('xattr', ['-w', 'com.apple.quarantine', '0083;1;Safari;A', out]);
+  const dest = path.join(dir, 'out');
+  const ctl = engine.control();
+  const onProgress = ({ entry }) => {
+    if (entry !== 'd/f3') return;
+    write(dest, 'theirs.txt', 't');
+    write(dest, 'd/theirs2.txt', 't');
+    ctl.cancel();
+  };
+  await assert.rejects(engine.extract(out, dest, { ctl, onProgress }), (e) => e.cancelled === true && e.saved === 2);
+  assert.deepEqual(fs.readdirSync(dest).sort(), ['d', 'theirs.txt']);
+  assert.deepEqual(fs.readdirSync(path.join(dest, 'd')).sort(), ['f1', 'f2', 'theirs2.txt']);
+  if (process.platform === 'darwin') execFileSync('xattr', ['-p', 'com.apple.quarantine', path.join(dest, 'd', 'f2')]);
+});
+
+test('files from a tar keep their own dates', { skip: !SYSTEM_TAR && 'no tar here' }, async () => {
+  const dir = workspace();
+  const file = write(dir, 'in/a.txt', 'a');
+  const then = new Date('2000-01-01T12:00:00Z');
+  fs.utimesSync(file, then, then);
+  for (const [name, flag] of [['a.tar', '-cf'], ['a.tar.gz', '-czf']]) {
+    execFileSync(SYSTEM_TAR, [flag, name, 'in'], { cwd: dir });
+    await engine.extract(path.join(dir, name), path.join(dir, `${name}.out`));
+    assert.equal(fs.statSync(path.join(dir, `${name}.out`, 'in', 'a.txt')).mtimeMs, then.getTime(), name);
+  }
+});
+
+/*
+ * What comes after the end of a gzip member and is not another one is not part
+ * of the archive: gzip itself says so and carries on. A member that is cut,
+ * or does not match its own checksum, is still refused.
+ */
+test('a stray byte or padding after a good .tar.gz is left alone, and a damaged one is still refused', async () => {
+  const dir = workspace();
+  const zlib = require('node:zlib');
+  const member = (name, body) => {
+    const head = Buffer.alloc(512);
+    head.write(name); head.write('0000644\0', 100); head.write(body.length.toString(8).padStart(11, '0') + '\0', 124); head.write('        ', 148); head.write('0', 156);
+    head.write(head.reduce((sum, b) => sum + b, 0).toString(8).padStart(6, '0') + '\0 ', 148);
+    return Buffer.concat([head, body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
+  };
+  const one = member('one.txt', Buffer.from('one\n'.repeat(9000)));
+  const two = member('two.txt', require('node:crypto').randomBytes(70000));
+  const good = zlib.gzipSync(Buffer.concat([one, two, Buffer.alloc(1024)]));
+  const file = path.join(dir, 'a.tar.gz');
+  const names = async (bytes) => {
+    fs.writeFileSync(file, bytes);
+    const found = await engine.verify(file);
+    assert.equal(found.ok, true);
+    assert.equal(found.endMarker, true);
+    return (await engine.readArchive(file)).entries.map((e) => e.name).join();
+  };
+  for (const tail of [Buffer.from('\n'), Buffer.from('xyz\n'), Buffer.alloc(1), Buffer.alloc(5000), Buffer.from([0x1f]), Buffer.from([0, 0, 0x0a]), require('node:crypto').randomBytes(3).fill(7)]) {
+    assert.equal(await names(Buffer.concat([good, tail])), 'one.txt,two.txt', `tail of ${tail.length}`);
+  }
+  fs.writeFileSync(file, Buffer.concat([good, Buffer.from('\n')]));
+  await engine.extract(file, path.join(dir, 'out'));
+  assert.equal(fs.statSync(path.join(dir, 'out', 'two.txt')).size, 70000);
+  // Two members one after the other are both read.
+  assert.equal(await names(Buffer.concat([zlib.gzipSync(one), zlib.gzipSync(Buffer.concat([two, Buffer.alloc(1024)]))])), 'one.txt,two.txt');
+
+  const refused = async (bytes, what) => {
+    fs.writeFileSync(file, bytes);
+    await assert.rejects(engine.readArchive(file), (e) => e.code === 'damaged' || e.code === 'not-an-archive', what);
+  };
+  // Cut at several places, the last eight bytes (the checksum and the length) among them.
+  for (const at of [3, 12, 100, Math.floor(good.length / 2), good.length - 20, good.length - 9, good.length - 8, good.length - 5, good.length - 1]) await refused(good.subarray(0, at), `cut at ${at}`);
+  for (const at of [good.length - 8, good.length - 4]) {
+    const wrong = Buffer.from(good);
+    wrong[at] ^= 1;
+    await refused(wrong, `wrong trailer at ${at}`);
+    await refused(Buffer.concat([wrong, Buffer.from('\n')]), `wrong trailer at ${at} with a stray byte`);
+  }
+  // A second member that is cut, or is only its first two bytes, is a cut download.
+  const second = zlib.gzipSync(two);
+  for (const at of [2, 9, 500, second.length - 3]) await refused(Buffer.concat([good, second.subarray(0, at)]), `second member cut at ${at}`);
+  await refused(Buffer.from('<html>not an archive</html>'), 'text');
+});

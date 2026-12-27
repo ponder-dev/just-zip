@@ -99,10 +99,11 @@ contextBridge.exposeInMainWorld('justzip', {
   folderButton: process.platform !== 'darwin',
 
   // What was chosen, and therefore which of the two things this app does.
-  lookAt: (paths) => ipcRenderer.invoke('look-at', paths),
+  lookAt: (paths, options) => ipcRenderer.invoke('look-at', paths, options),
 
   makeArchive: (request) => ipcRenderer.invoke('make-archive', request),
   extractArchive: (request) => ipcRenderer.invoke('extract-archive', request),
+  checkArchive: (request) => ipcRenderer.invoke('check-archive', request),
   cancel: () => ipcRenderer.invoke('cancel'),
 
   // Returns its own unsubscribe, so a view that is built twice does not end up

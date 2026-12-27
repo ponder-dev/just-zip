@@ -52,7 +52,9 @@ let looked = null;      // what main said about what was dropped
 let finished = null;    // what main said about what it just wrote
 let busy = false;       // a make or an unpack is running
 let stopped = false;    // Cancel was pressed, so the error that follows is ours
+let lastRun = '';       // 'check' when that is what Try again repeats, and what Stop stopped
 let lookToken = 0;      // which choosing is the latest, so a slow answer to an older one is ignored
+let sayToken = 0;       // the same for the latest ticking of a box
 const carried = Kit.store('justzip', { carry: {} });   // across a language switch, once
 
 /* --- the parts ---------------------------------------------------------- */
@@ -106,7 +108,7 @@ const run = Kit.run(el('run'), {
   onCancel: () => cancel(),
   onReveal: () => { if (finished) api.revealFile(finished.path); },
   onAgain: () => again(),
-  onRetry: () => (looked && looked.mode === 'open' ? unpack() : make()),
+  onRetry: () => (looked && looked.mode === 'open' ? (lastRun === 'check' ? check() : unpack()) : make()),
   onState: () => notes(),
 });
 run.buttons.cancel.id = 'cancel';
@@ -197,10 +199,12 @@ function again() {
 function lock() {
   el('make-go').disabled = true;
   el('open-go').disabled = true;
+  el('check-go').disabled = true;
 }
 function unlock() {
   el('make-go').disabled = false;
   el('open-go').disabled = false;
+  el('check-go').disabled = false;
 }
 
 /* --- choosing ----------------------------------------------------------- */
@@ -213,8 +217,9 @@ function unlock() {
 async function lookAt(paths) {
   if (busy || !paths || !paths.length) return;
   const mine = ++lookToken;
+  const asked = choices();
   try {
-    const seen = await api.lookAt(paths);
+    const seen = await api.lookAt(paths, asked);
     // Another drop or pick came in while this one was being read (a big folder
     // takes a while): the newest one wins, whatever order the answers come in.
     if (mine !== lookToken) return;
@@ -226,12 +231,36 @@ async function lookAt(paths) {
       again();
       start.error(seen.message);
     }
+    // A box ticked while this was being read.
+    if (JSON.stringify(choices()) !== JSON.stringify(asked)) await sayAgain();
   } catch (err) {
     if (mine !== lookToken) return;
     again();
     start.error(plainError(err) || t('Something went wrong.'));
   }
 }
+
+// What the boxes ask for: it changes what is left out, and so what is said before a run.
+function choices() {
+  return { keepJunk: el('keep-junk').checked, portable: el('portable').checked, keepJunkOut: el('keep-junk-out').checked };
+}
+
+/** A box was ticked: ask the plan again. An answer for an older choice is dropped. */
+async function sayAgain() {
+  const of = looked;
+  if (!of) return;
+  const mine = ++sayToken;
+  let seen;
+  try {
+    seen = await api.lookAt(of.paths || [of.path], { ...choices(), again: true });
+  } catch (err) {
+    return;   // what is on the screen stays, and the run itself will say what is wrong
+  }
+  if (mine !== sayToken || looked !== of || seen.mode !== of.mode) return;
+  looked = seen;
+  if (seen.mode === 'make') sayMake(seen); else sayOpen(seen);
+}
+for (const id of ['keep-junk', 'portable', 'keep-junk-out']) el(id).addEventListener('change', sayAgain);
 
 /** A list of short lines with an icon, built rather than concatenated. */
 function fillNotes(list, lines, icon = 'info', tone = '') {
@@ -279,6 +308,17 @@ function showMake(seen) {
     familyHint.show('justfits', t('Zipping will not make this much smaller. Just Fits shrinks a video or picture to fit a size limit.'));
   } else familyHint.clear();
 
+  sayMake(seen);
+  el('make-panel').hidden = false;
+  // When nothing can go in, the reason is the only thing to read: on a short
+  // window, where the settings are tabs, it is the tab that shows (set, not
+  // reveal: the split may come a moment later, on the refit).
+  if (seen.empty) makeTabs.set('what');
+  notes();
+}
+
+/** What a make will take and leave out, as the boxes stand. */
+function sayMake(seen) {
   start.landed({
     name: seen.names.length === 1 ? seen.names[0] : tn(seen.names.length, '{n} thing', '{n} things'),
     icon: seen.names.length === 1 && seen.folders ? 'folder' : 'file',
@@ -305,17 +345,13 @@ function showMake(seen) {
   if (seen.empty) lines.push(t('Nothing here can be put in an archive.'));
   el('make-notes').textContent = lines.join(' ');
 
-  el('make-go').disabled = !!seen.empty;
-  el('make-panel').hidden = false;
-  // When nothing can go in, the reason is the only thing to read: on a short
-  // window, where the settings are tabs, it is the tab that shows (set, not
-  // reveal: the split may come a moment later, on the refit).
-  if (seen.empty) makeTabs.set('what');
-  notes();
+  // After a result, or during a run, the button stays off whatever a box says.
+  el('make-go').disabled = busy || !!(finished && !finished.cancelled) || !!seen.empty;
 }
 
 async function make() {
   if (!looked || looked.mode !== 'make' || busy) return;
+  lastRun = 'make';
   begin(t('Making the archive'));
   try {
     finished = await api.makeArchive({
@@ -346,6 +382,13 @@ function showOpen(seen) {
   unlock();
   el('make-panel').hidden = true;
 
+  sayOpen(seen);
+  el('open-panel').hidden = false;
+  notes();
+}
+
+/** What is inside and what Unpack will leave out, as the box stands. */
+function sayOpen(seen) {
   start.landed({
     name: seen.name,
     icon: 'archive',
@@ -389,18 +432,20 @@ function showOpen(seen) {
     listing.append(item);
   }
 
-  const refused = describeLeftOut(seen.entries.filter((e) => e.refusal).map((e) => ({ name: e.name, reason: e.refusal.reason, detail: e.refusal.detail })), 'will');
+  const refused = describeLeftOut(seen.refused, 'will');
   // The refusals are named above; the engine's own counts of the same kinds would say them twice.
   const named = new Set(['unsafe', 'link', 'encrypted', 'method']);
   fillNotes(el('open-notes'), [...refused, ...seen.notes.filter((note) => !named.has(note.kind)).map((note) => note.message)]);
-  el('open-destination').textContent = t('It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.', { name: seen.destination });
+  sayDestination(seen.destination);
+}
 
-  el('open-panel').hidden = false;
-  notes();
+function sayDestination(name) {
+  el('open-destination').textContent = t('It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.', { name });
 }
 
 async function unpack() {
   if (!looked || looked.mode !== 'open' || busy) return;
+  lastRun = 'unpack';
   // A tar has no index, so it is read once more before the bar can move, and
   // on a big one that looks like a stall. Said in the line the entry names
   // take over as soon as the first file comes out.
@@ -422,6 +467,58 @@ async function unpack() {
 }
 el('open-go').addEventListener('click', unpack);
 
+/* --- checking ------------------------------------------------------------ */
+
+// The command line's `check`. It makes nothing, so there is no folder to show, Unpack it stays
+// ready, and a flow is told nothing.
+async function check() {
+  if (!looked || looked.mode !== 'open' || busy) return;
+  lastRun = 'check';
+  begin(t('Checking the archive'), looked.kind === 'zip' ? '' : t('A tar has no index, so it is read through once before it is checked.'));
+  try {
+    finished = await api.checkArchive({ path: looked.path });
+    end();
+    if (finished.cancelled) return stop();
+    renderCheck(finished);
+  } catch (err) {
+    end();
+    stopped ? stop() : run.failed(plainError(err) || t('Something went wrong.'));
+    inView();
+  }
+}
+el('check-go').addEventListener('click', check);
+
+/** The verdict, told apart as `check` tells it: nothing unread or damaged ever looks like success. */
+function renderCheck(result) {
+  const { checked, problems, unchecked, name } = result;
+  const zip = result.kind === 'zip';
+  const cut = result.endMarker === false;
+  const read = zip
+    ? tn(checked, '{n} entry matched its checksum.', '{n} entries, every one matching its checksum.')
+    : tn(checked, '{n} entry was read to the end, though a tar stores no checksum to compare.', '{n} entries, every one read to the end, though a tar stores no checksum to compare.');
+  let title; let detail;
+  if (problems.length) {
+    title = t('Damaged: {name}', { name });
+    detail = tn(problems.length, '{n} of {total} entries is not what the archive says it is.', '{n} of {total} entries are not what the archive says they are.', { total: checked + problems.length });
+  } else if (unchecked.length) {
+    title = t('Not all of it could be checked: {name}', { name });
+    detail = `${checked ? read : t('Nothing was read.')} ${t('This does not say the archive is intact.')}`;
+  } else if (!checked) {
+    title = t('Nothing in it to read: {name}', { name });
+    detail = '';
+  } else {
+    title = zip ? t('Whole: {name}', { name }) : t('Read to the end: {name}', { name });
+    detail = read;
+  }
+  const named = [...problems, ...unchecked];
+  const lines = named.slice(0, 8).map((item) => t('{name}: {detail}.', { name: item.name, detail: item.detail }));
+  if (named.length > 8) lines.push(tn(named.length - 8, 'And {n} more name like that.', 'And {n} more names like that.'));
+  if (cut) lines.unshift(t('This tar has no end marker, so if files are missing from its end, there is no way to tell.'));
+  const over = named.length > 0 || cut;
+  showDone(title, detail, '', '', lines, { reveal: false, over });
+  if (over) for (const li of el('done-notes').children) li.classList.add('warn');
+}
+
 /* --- working ------------------------------------------------------------ */
 
 let stopWatching = null;
@@ -433,9 +530,11 @@ const percent = (fraction) => Kit.num(Math.round(fraction * 100) / 100, { style:
 function begin(what, note = '') {
   busy = true;
   stopped = false;
+  finished = null;
   el('stopped-note').textContent = '';
   el('make-go').disabled = true;
   el('open-go').disabled = true;
+  el('check-go').disabled = true;
   veil.say(t('Wait for this one to finish'));
   // A tar's read-through has no length to show yet: the bar sweeps (the kit's
   // rule for a step that can't be measured) until the first entry comes out.
@@ -452,8 +551,9 @@ function begin(what, note = '') {
 
 function end() {
   busy = false;
-  el('make-go').disabled = false;
+  el('make-go').disabled = !!(looked && looked.empty);
   el('open-go').disabled = false;
+  el('check-go').disabled = false;
   veil.say(t('Drop files, a folder or an archive'));
   if (stopWatching) { stopWatching(); stopWatching = null; }
 }
@@ -464,12 +564,16 @@ async function cancel() {
 }
 
 // Stopped: the settings are as they were, ready to go again, and the person
-// is told it stopped and that nothing half made was left (the engine removes
-// the unfinished archive, or the folder it was unpacking into).
+// is told it stopped, and what was kept: the files already unpacked, or nothing
+// (the engine removes an unfinished archive or file).
 function stop() {
   stopped = false;
   run.reset();
-  el('stopped-note').textContent = t('Stopped. Nothing half made was left behind.');
+  if (finished && finished.destination) sayDestination(finished.destination);   // the first name may be taken now
+  // A check writes nothing, so there is nothing to say about what was left.
+  el('stopped-note').textContent = lastRun === 'check' ? t('Stopped.') : finished && finished.saved
+    ? tn(finished.saved, 'Stopped. {n} file was saved in {name}.', 'Stopped. {n} files were saved in {name}.', { name: finished.name })
+    : t('Stopped. Nothing half made was left behind.');
 }
 
 /* --- done --------------------------------------------------------------- */
@@ -522,6 +626,7 @@ function refusalMark(reason) {
 function describe(skipped, warnings) {
   const lines = describeLeftOut(skipped, 'did');
   for (const warning of (warnings || []).slice(0, 4)) lines.push(t('{name}: {detail}.', { name: warning.name, detail: warning.detail }));
+  if ((warnings || []).length > 4) lines.push(tn(warnings.length - 4, 'And {n} more name like that.', 'And {n} more names like that.'));
   return lines;
 }
 
@@ -570,11 +675,16 @@ function renderDone(mode, result) {
       where = t('Unpacked into {path}', { path: result.path });
     }
   }
+  // A tar with no end marker is a warning after the run too, as it is exit 3 on the command line.
+  const cut = result.endMarker === false;
+  if (cut) lines.unshift(t('This tar has no end marker, so if files are missing from its end, there is no way to tell.'));
   lines.push(...describe(result.skipped, result.warnings));
+  if (result.unmarked) lines.push(t('The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.'));
   lock();
-  showDone(title, detail, where, revealLabel, lines, { reveal, over: left > 0 || (mode === 'open' && !result.files && !result.directories) });
+  showDone(title, detail, where, revealLabel, lines, { reveal, over: left > 0 || cut || (mode === 'open' && !result.files && !result.directories) });
   // What the notes say about what was left out is a warning, not a footnote.
   if (left) for (const li of el('done-notes').children) li.classList.add('warn');
+  else if (cut) el('done-notes').firstElementChild.classList.add('warn');
 }
 
 function showDone(title, detail, where, revealLabel, lines, { reveal = true, over = false } = {}) {
@@ -597,7 +707,7 @@ function keepForSwitch() {
   if (!looked) return;
   const options = {};
   for (const id of OPTION_BOXES) options[id] = el(id).checked;
-  carried.set('carry', { paths: looked.paths || [looked.path], options, level: el('level').value, tabs: { make: makeTabs.value(), open: openTabs.value() }, result: finished && !finished.cancelled ? { mode: looked.mode === 'open' ? 'open' : 'make', finished } : null });
+  carried.set('carry', { paths: looked.paths || [looked.path], options, level: el('level').value, tabs: { make: makeTabs.value(), open: openTabs.value() }, result: finished && !finished.cancelled ? { mode: looked.mode === 'open' ? (finished.problems ? 'check' : 'open') : 'make', finished } : null });
 }
 
 // The choices on the make and unpack screens, which a language switch must not undo.
@@ -608,14 +718,13 @@ async function restore() {
   carried.set('carry', {});
   if (!carry || !Array.isArray(carry.paths) || !carry.paths.length) return;
   try {
-    await lookAt(carry.paths.map(String));
+    // The boxes first, so the files are looked at as they stand.
     if (carry.options && typeof carry.options === 'object') {
       for (const id of OPTION_BOXES) {
-        if (typeof carry.options[id] !== 'boolean' || el(id).checked === carry.options[id]) continue;
-        el(id).checked = carry.options[id];
-        el(id).dispatchEvent(new Event('change', { bubbles: true }));
+        if (typeof carry.options[id] === 'boolean') el(id).checked = carry.options[id];
       }
     }
+    await lookAt(carry.paths.map(String));
     if (typeof carry.level === 'string' && carry.level !== el('level').value && [...el('level').options].some((o) => o.value === carry.level)) {
       el('level').value = carry.level;
       el('level').dispatchEvent(new Event('change', { bubbles: true }));
@@ -627,7 +736,7 @@ async function restore() {
     }
     if (carry.result && looked && !busy) {
       finished = carry.result.finished;
-      renderDone(carry.result.mode, finished);
+      if (carry.result.mode === 'check') renderCheck(finished); else renderDone(carry.result.mode, finished);
     }
   } catch (err) { /* nothing to put back; the start screen is there */ }
 }

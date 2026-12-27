@@ -92,7 +92,6 @@
   "Dark": "Oscuro",
   "Done": "Listo",
   "Done.": "Listo.",
-  "Double-click to put it back to 0": "Doble clic para volver a 0",
   "Drop a video or a folder here": "Suelta aquí un video o una carpeta",
   "Drop it here": "Suéltalo aquí",
   "Drop to use these instead": "Suelta para usar estos en su lugar",
@@ -233,10 +232,20 @@
    "many": "{n} elementos están protegidos con contraseña, y esta herramienta no admite contraseñas.",
    "other": "{n} elementos están protegidos con contraseña, y esta herramienta no admite contraseñas."
   },
+  "{n} entry matched its checksum.|{n} entries, every one matching its checksum.": {
+   "one": "{n} elemento, y coincide con su suma de comprobación.",
+   "many": "{n} elementos, y todos coinciden con su suma de comprobación.",
+   "other": "{n} elementos, y todos coinciden con su suma de comprobación."
+  },
   "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
    "one": "{n} elemento usa un método de compresión que esta herramienta no incluye.",
    "many": "{n} elementos usan un método de compresión que esta herramienta no incluye.",
    "other": "{n} elementos usan un método de compresión que esta herramienta no incluye."
+  },
+  "{n} entry was read to the end, though a tar stores no checksum to compare.|{n} entries, every one read to the end, though a tar stores no checksum to compare.": {
+   "one": "{n} elemento leído hasta el final, aunque un tar no guarda sumas de comprobación con las que comparar.",
+   "many": "{n} elementos, todos leídos hasta el final, aunque un tar no guarda sumas de comprobación con las que comparar.",
+   "other": "{n} elementos, todos leídos hasta el final, aunque un tar no guarda sumas de comprobación con las que comparar."
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
    "one": "{n} archivo y {folders}, {size}.",
@@ -301,6 +310,11 @@
    "many": "{n} nombres se guardaron sin la marca que indica que son UTF-8, así que un lector estricto los muestra como caracteres sin sentido. Aquí se leen lo mejor posible.",
    "other": "{n} nombres se guardaron sin la marca que indica que son UTF-8, así que un lector estricto los muestra como caracteres sin sentido. Aquí se leen lo mejor posible."
   },
+  "{n} of {total} entries is not what the archive says it is.|{n} of {total} entries are not what the archive says they are.": {
+   "one": "{n} de {total} elementos no es lo que el archivo comprimido dice que es.",
+   "many": "{n} de {total} elementos no son lo que el archivo comprimido dice que son.",
+   "other": "{n} de {total} elementos no son lo que el archivo comprimido dice que son."
+  },
   "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
    "one": "{n} de ellos es un archivo que dejó el sistema operativo, no algo que se enviara, y se omite salvo que lo pidas.",
    "many": "{n} de ellos son archivos que dejó el sistema operativo, no algo que se enviara, y se omiten salvo que los pidas.",
@@ -337,6 +351,7 @@
   "a control character": "un carácter de control",
   "a link": "un enlace",
   "a special entry": "un elemento especial",
+  "A tar has no index, so it is read through once before it is checked.": "Un tar no tiene índice, así que se lee entero una vez antes de comprobarlo.",
   "A tar has no index, so it is read through once before the first file comes out.": "Un tar no tiene índice, así que se lee entero una vez antes de que salga el primer archivo.",
   "a trailing dot or space, which Windows silently drops": "un punto o espacio al final, que Windows elimina sin avisar",
   "An empty folder was made: {path}": "Se ha creado una carpeta vacía: {path}",
@@ -360,8 +375,11 @@
   "Archive made: {name}": "Archivo comprimido creado: {name}",
   "Archives": "Archivos comprimidos",
   "cannot be read": "no se puede leer",
+  "Check it": "Comprobar",
+  "Checking the archive": "Comprobando el archivo comprimido",
   "Compression": "Compresión",
   "compression method {method} is not one this tool carries": "esta herramienta no incluye el método de compresión {method}",
+  "Damaged: {name}": "Dañado: {name}",
   "Drop files, a folder or an archive": "Suelta archivos, una carpeta o un archivo comprimido",
   "Drop files, a folder or an archive here": "Suelta aquí archivos, una carpeta o un archivo comprimido",
   "Every entry in it was left out, and the reasons are below.": "Se omitieron todos sus elementos. Los motivos aparecen abajo.",
@@ -375,6 +393,7 @@
   "it went away while the folder was being read": "desapareció mientras se leía la carpeta",
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": "Se descomprimirá junto al archivo comprimido, en una carpeta nueva llamada {name}. No se toca nada de lo que ya hay allí.",
   "It will be written beside them as {name}.": "Se guardará junto a ellos como {name}.",
+  "its compressed data is damaged, so it cannot be read": "sus datos comprimidos están dañados, así que no se puede leer",
   "Keep .DS_Store, __MACOSX and the rest": "Conservar .DS_Store, __MACOSX y demás",
   "left behind by an operating system rather than put there on purpose": "lo dejó un sistema operativo, nadie lo puso ahí a propósito",
   "left out": "omitido",
@@ -385,14 +404,18 @@
   "Making the archive": "Creando el archivo comprimido",
   "No compression, fastest": "Sin compresión, la más rápida",
   "Normal": "Normal",
+  "Not all of it could be checked: {name}": "No se pudo comprobar todo el contenido: {name}",
   "Nothing here can be put in an archive.": "Aquí no hay nada que se pueda poner en un archivo comprimido.",
+  "Nothing in it to read: {name}": "No contiene nada que leer: {name}",
   "nothing to compare": "nada que comparar",
+  "Nothing was read.": "No se ha leído nada.",
   "Nothing was unpacked: {name}": "No se ha descomprimido nada: {name}",
   "one entry is over 4GB": "un elemento supera los 4 GB",
   "one part of the name is {length} characters long, and the limit is {limit}": "una parte del nombre tiene {length} caracteres, y el límite es {limit}",
   "Open": "Abrir",
   "Open an archive": "Abrir un archivo comprimido",
   "password protected": "protegido con contraseña",
+  "Read to the end: {name}": "Leído hasta el final: {name}",
   "refused": "rechazado",
   "Rename anything Windows cannot take": "Renombrar lo que Windows no acepte",
   "renamed to {name} so it can be extracted on Windows": "renombrado a {name} para poder descomprimirlo en Windows",
@@ -400,9 +423,15 @@
   "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": "Varios archivos a la vez o una carpeta entera. Crea archivos zip; lee zip, tar.gz y tar.",
   "Smallest, slowest": "Máxima, la más lenta",
   "something that is not a folder is in the way": "hay algo en su lugar que no es una carpeta",
+  "Stopped. {n} file was saved in {name}.|Stopped. {n} files were saved in {name}.": {
+   "one": "Detenido. Se guardó {n} archivo en {name}.",
+   "many": "Detenido. Se guardaron {n} archivos en {name}.",
+   "other": "Detenido. Se guardaron {n} archivos en {name}."
+  },
   "that place is read only": "esa ubicación es de solo lectura",
   "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": "el archivo comprimido se corta a mitad de {name}: el archivo termina antes de lo que indican sus propios registros, lo que suele significar que la descarga no terminó",
   "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": "el archivo comprimido se corta a mitad de un elemento: el archivo termina antes de lo que indican sus propios registros, lo que suele significar que la descarga no terminó",
+  "The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.": "El archivo comprimido está marcado como descargado, y esa marca no se pudo poner en lo que se descomprimió, así que el sistema no te preguntará antes de ejecutar nada de su contenido.",
   "the archive is over 4GB": "el archivo comprimido supera los 4 GB",
   "the central directory starts past 4GB": "el directorio central empieza más allá de los 4 GB",
   "the character {chars}": "el carácter {chars}",
@@ -435,9 +464,11 @@
   "this archive says it holds {count} entries and its index describes {found}, so it is damaged": "este archivo comprimido dice contener {count} elementos y su índice describe {found}, así que está dañado",
   "this archive says it is zip64 and the record that would say where is missing": "este archivo comprimido dice ser zip64, pero falta el registro que indicaría dónde",
   "this archive says its index alone is {size}, which no archive anyone made on purpose has": "este archivo comprimido dice que solo su índice ocupa {size}, algo que no tiene ningún archivo comprimido creado a propósito",
+  "this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself": "este archivo comprimido guarda {name} sin sus tramos vacíos, y esta herramienta no puede descomprimirlo así. Usa el programa tar",
   "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": "Este archivo comprimido usa zip64, así que supera uno de los antiguos límites de 4 GB o de 65535 elementos. Cualquier programa actual lo lee.",
   "this does not look like a tar archive: the header checksum does not add up": "esto no parece un archivo tar: la suma de comprobación de la cabecera no cuadra",
   "this does not look like a zip archive: the record at the end that says what is in it is not there": "esto no parece un archivo ZIP: falta el registro final que indica su contenido",
+  "This does not say the archive is intact.": "Esto no garantiza que el archivo comprimido esté intacto.",
   "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": "este elemento es un dispositivo, una tubería u otro miembro especial de tar (tipo {type}), no un archivo que esta herramienta pueda escribir",
   "this entry is a device, pipe or other special tar member, which has no contents to read": "este elemento es un dispositivo, una tubería u otro miembro especial de tar, que no tiene contenido que leer",
   "this entry is a link rather than a file, and a link is a second way out of the folder": "este elemento es un enlace, no un archivo, y un enlace es otra vía para salir de la carpeta",
@@ -448,6 +479,7 @@
   "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": "esto no es un archivo tar: no empieza como un tar, así que puede ser texto o una página web guardada con un nombre incorrecto",
   "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": "esto no es un archivo tar: es demasiado corto para contener ni un solo elemento, así que puede ser texto guardado con un nombre incorrecto",
   "this is the archive being written": "es el archivo comprimido que se está creando",
+  "This tar has no end marker, so if files are missing from its end, there is no way to tell.": "Este tar no tiene marca de fin, así que, si faltan archivos al final, no hay forma de saberlo.",
   "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": "este tar está dañado: no se puede leer la cabecera de un elemento a mitad del archivo, así que está cortado o corrupto",
   "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": "este zip se corta antes de tiempo: empieza como uno, pero falta el registro final que indica su contenido, lo que suele significar que la descarga no terminó",
   "Unpack it": "Descomprimir",
@@ -465,6 +497,7 @@
   "What should go in the archive (several at once is fine)": "Qué incluir en el archivo comprimido (puedes elegir varios)",
   "Which archive to open": "Qué archivo comprimido abrir",
   "Which folder should go in the archive (several at once is fine)": "Qué carpeta incluir en el archivo comprimido (puedes elegir varias)",
+  "Whole: {name}": "Íntegro: {name}",
   "Windows will refuse this name: {problems}": "Windows rechazará este nombre: {problems}",
   "written as {name}, because Windows will not take the name it was given": "guardado como {name}, porque Windows no acepta su nombre original",
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": "Creado con zip64, porque supera uno de los antiguos límites de 4 GB o de 65535 elementos.",
@@ -564,7 +597,6 @@
   "Dark": "Escuro",
   "Done": "Concluído",
   "Done.": "Pronto.",
-  "Double-click to put it back to 0": "Clique duas vezes para voltar a 0",
   "Drop a video or a folder here": "Solte um vídeo ou uma pasta aqui",
   "Drop it here": "Solte aqui",
   "Drop to use these instead": "Solte para usar estes no lugar",
@@ -705,10 +737,20 @@
    "many": "{n} itens são protegidos por senha, e esta ferramenta não lida com senhas.",
    "other": "{n} itens são protegidos por senha, e esta ferramenta não lida com senhas."
   },
+  "{n} entry matched its checksum.|{n} entries, every one matching its checksum.": {
+   "one": "{n} item confere com sua soma de verificação.",
+   "many": "{n} itens, todos conferem com sua soma de verificação.",
+   "other": "{n} itens, todos conferem com sua soma de verificação."
+  },
   "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
    "one": "{n} item usa um método de compactação que esta ferramenta não tem.",
    "many": "{n} itens usam um método de compactação que esta ferramenta não tem.",
    "other": "{n} itens usam um método de compactação que esta ferramenta não tem."
+  },
+  "{n} entry was read to the end, though a tar stores no checksum to compare.|{n} entries, every one read to the end, though a tar stores no checksum to compare.": {
+   "one": "{n} item lido até o fim, mas um tar não guarda soma de verificação para comparar.",
+   "many": "{n} itens, todos lidos até o fim, mas um tar não guarda soma de verificação para comparar.",
+   "other": "{n} itens, todos lidos até o fim, mas um tar não guarda soma de verificação para comparar."
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
    "one": "{n} arquivo e {folders}, {size}.",
@@ -773,6 +815,11 @@
    "many": "{n} nomes foram armazenados sem a marcação que indica UTF-8, então um leitor rigoroso os mostra como texto sem sentido. Aqui eles são lidos da forma mais sensata possível.",
    "other": "{n} nomes foram armazenados sem a marcação que indica UTF-8, então um leitor rigoroso os mostra como texto sem sentido. Aqui eles são lidos da forma mais sensata possível."
   },
+  "{n} of {total} entries is not what the archive says it is.|{n} of {total} entries are not what the archive says they are.": {
+   "one": "{n} de {total} itens não é o que o arquivo compactado diz que é.",
+   "many": "{n} de {total} itens não são o que o arquivo compactado diz que são.",
+   "other": "{n} de {total} itens não são o que o arquivo compactado diz que são."
+  },
   "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
    "one": "{n} deles é um arquivo deixado por um sistema operacional, não algo que foi enviado, e fica de fora a menos que você peça.",
    "many": "{n} deles são arquivos deixados por um sistema operacional, não algo que foi enviado, e ficam de fora a menos que você peça.",
@@ -809,6 +856,7 @@
   "a control character": "um caractere de controle",
   "a link": "um link",
   "a special entry": "um item especial",
+  "A tar has no index, so it is read through once before it is checked.": "Um tar não tem índice, então ele é lido por inteiro uma vez antes da verificação.",
   "A tar has no index, so it is read through once before the first file comes out.": "Um tar não tem índice, então ele é lido inteiro uma vez antes de sair o primeiro arquivo.",
   "a trailing dot or space, which Windows silently drops": "um ponto ou espaço no final, que o Windows remove sem avisar",
   "An empty folder was made: {path}": "Uma pasta vazia foi criada: {path}",
@@ -832,8 +880,11 @@
   "Archive made: {name}": "Arquivo compactado criado: {name}",
   "Archives": "Arquivos compactados",
   "cannot be read": "ilegível",
+  "Check it": "Verificar",
+  "Checking the archive": "Verificando o arquivo compactado",
   "Compression": "Compactação",
   "compression method {method} is not one this tool carries": "o método de compactação {method} não é um dos que esta ferramenta tem",
+  "Damaged: {name}": "Danificado: {name}",
   "Drop files, a folder or an archive": "Solte arquivos, uma pasta ou um arquivo compactado",
   "Drop files, a folder or an archive here": "Solte arquivos, uma pasta ou um arquivo compactado aqui",
   "Every entry in it was left out, and the reasons are below.": "Todos os itens dele ficaram de fora, e os motivos estão abaixo.",
@@ -847,6 +898,7 @@
   "it went away while the folder was being read": "ele sumiu enquanto a pasta era lida",
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": "Ele será descompactado ao lado do arquivo compactado, em uma nova pasta chamada {name}. Nada que já esteja lá é alterado.",
   "It will be written beside them as {name}.": "Ele será gravado ao lado deles como {name}.",
+  "its compressed data is damaged, so it cannot be read": "seus dados compactados estão danificados, então não é possível ler este item",
   "Keep .DS_Store, __MACOSX and the rest": "Manter .DS_Store, __MACOSX e afins",
   "left behind by an operating system rather than put there on purpose": "deixado por um sistema operacional, não colocado ali de propósito",
   "left out": "deixado de fora",
@@ -857,14 +909,18 @@
   "Making the archive": "Criando o arquivo compactado",
   "No compression, fastest": "Sem compactação, a mais rápida",
   "Normal": "Normal",
+  "Not all of it could be checked: {name}": "Não foi possível verificar tudo: {name}",
   "Nothing here can be put in an archive.": "Nada aqui pode ser colocado em um arquivo compactado.",
+  "Nothing in it to read: {name}": "Nada para ler em: {name}",
   "nothing to compare": "nada para comparar",
+  "Nothing was read.": "Nada foi lido.",
   "Nothing was unpacked: {name}": "Nada foi descompactado: {name}",
   "one entry is over 4GB": "um item tem mais de 4GB",
   "one part of the name is {length} characters long, and the limit is {limit}": "uma parte do nome tem {length} caracteres, e o limite é {limit}",
   "Open": "Abrir",
   "Open an archive": "Abrir um arquivo compactado",
   "password protected": "protegido por senha",
+  "Read to the end: {name}": "Lido até o fim: {name}",
   "refused": "recusado",
   "Rename anything Windows cannot take": "Renomear o que o Windows não aceita",
   "renamed to {name} so it can be extracted on Windows": "renomeado para {name} para poder ser descompactado no Windows",
@@ -872,9 +928,15 @@
   "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": "Vários arquivos de uma vez, ou uma pasta inteira. Grava arquivos zip; lê zip, tar.gz e tar.",
   "Smallest, slowest": "A menor, a mais lenta",
   "something that is not a folder is in the way": "há algo no caminho que não é uma pasta",
+  "Stopped. {n} file was saved in {name}.|Stopped. {n} files were saved in {name}.": {
+   "one": "Interrompido. {n} arquivo foi salvo em {name}.",
+   "many": "Interrompido. {n} arquivos foram salvos em {name}.",
+   "other": "Interrompido. {n} arquivos foram salvos em {name}."
+  },
   "that place is read only": "esse local é somente leitura",
   "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": "o arquivo compactado termina no meio de {name}: o arquivo acabou antes do que seus próprios registros indicam, o que geralmente significa que o download não terminou",
   "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": "o arquivo compactado termina no meio de um item: o arquivo acabou antes do que seus próprios registros indicam, o que geralmente significa que o download não terminou",
+  "The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.": "O arquivo compactado está marcado como baixado da internet, mas não foi possível aplicar essa marca ao que foi descompactado, então o sistema não vai pedir confirmação antes de executar nada dele.",
   "the archive is over 4GB": "o arquivo compactado tem mais de 4GB",
   "the central directory starts past 4GB": "o diretório central começa depois de 4GB",
   "the character {chars}": "o caractere {chars}",
@@ -907,9 +969,11 @@
   "this archive says it holds {count} entries and its index describes {found}, so it is damaged": "este arquivo compactado diz ter {count} itens e o índice descreve {found}, então está danificado",
   "this archive says it is zip64 and the record that would say where is missing": "este arquivo compactado diz ser zip64, mas falta o registro que indicaria onde",
   "this archive says its index alone is {size}, which no archive anyone made on purpose has": "este arquivo compactado diz que só o índice tem {size}, o que nenhum arquivo compactado feito de propósito tem",
+  "this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself": "este arquivo compactado guarda {name} sem os trechos vazios, e este app não descompacta esse formato. Use o programa tar",
   "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": "Este arquivo compactado usa zip64, então passa de um dos antigos limites de 4GB ou 65535 itens. Qualquer programa atual consegue lê-lo.",
   "this does not look like a tar archive: the header checksum does not add up": "isto não parece um arquivo tar: a soma de verificação do cabeçalho não confere",
   "this does not look like a zip archive: the record at the end that says what is in it is not there": "isto não parece um arquivo zip: o registro no final que diz o que há nele não existe",
+  "This does not say the archive is intact.": "Isso não garante que o arquivo compactado esteja íntegro.",
   "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": "este item é um dispositivo, pipe ou outro membro especial de tar (tipo {type}), não um arquivo que esta ferramenta consiga gravar",
   "this entry is a device, pipe or other special tar member, which has no contents to read": "este item é um dispositivo, pipe ou outro membro especial do tar, que não tem conteúdo para ler",
   "this entry is a link rather than a file, and a link is a second way out of the folder": "este item é um link, não um arquivo, e um link é uma segunda saída da pasta",
@@ -920,6 +984,7 @@
   "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": "este não é um arquivo tar: ele não começa como um tar, então pode ser texto ou uma página da web salva com o nome errado",
   "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": "este não é um arquivo tar: é curto demais para conter um único item, então pode ser texto salvo com o nome errado",
   "this is the archive being written": "este é o arquivo compactado que está sendo gravado",
+  "This tar has no end marker, so if files are missing from its end, there is no way to tell.": "Este tar não tem marcador de fim, então, se faltarem arquivos no final, não há como saber.",
   "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": "este tar está danificado: um cabeçalho de item no meio do arquivo não pode ser lido, então o arquivo está cortado ou corrompido",
   "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": "este zip termina antes da hora: começa como um, mas falta o registro no final que diz o que há nele, o que geralmente significa que o download não terminou",
   "Unpack it": "Descompactar",
@@ -937,6 +1002,7 @@
   "What should go in the archive (several at once is fine)": "O que deve entrar no arquivo compactado (pode escolher vários)",
   "Which archive to open": "Qual arquivo compactado abrir",
   "Which folder should go in the archive (several at once is fine)": "Qual pasta deve entrar no arquivo compactado (pode escolher várias)",
+  "Whole: {name}": "Íntegro: {name}",
   "Windows will refuse this name: {problems}": "O Windows vai recusar este nome: {problems}",
   "written as {name}, because Windows will not take the name it was given": "gravado como {name}, porque o Windows não aceita o nome original",
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": "Gravado com zip64, porque passa de um dos antigos limites de 4GB ou 65535 itens.",
@@ -1036,7 +1102,6 @@
   "Dark": "Sombre",
   "Done": "Terminé",
   "Done.": "Terminé.",
-  "Double-click to put it back to 0": "Double-cliquez pour revenir à 0",
   "Drop a video or a folder here": "Déposez une vidéo ou un dossier ici",
   "Drop it here": "Déposez-le ici",
   "Drop to use these instead": "Déposez-les pour les utiliser à la place",
@@ -1177,10 +1242,20 @@
    "many": "{n} entrées sont protégées par mot de passe, et cet outil ne gère pas les mots de passe.",
    "other": "{n} entrées sont protégées par mot de passe, et cet outil ne gère pas les mots de passe."
   },
+  "{n} entry matched its checksum.|{n} entries, every one matching its checksum.": {
+   "one": "{n} entrée conforme à sa somme de contrôle.",
+   "many": "{n} entrées, toutes conformes à leur somme de contrôle.",
+   "other": "{n} entrées, toutes conformes à leur somme de contrôle."
+  },
   "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
    "one": "{n} entrée utilise une méthode de compression que cet outil ne prend pas en charge.",
    "many": "{n} entrées utilisent une méthode de compression que cet outil ne prend pas en charge.",
    "other": "{n} entrées utilisent une méthode de compression que cet outil ne prend pas en charge."
+  },
+  "{n} entry was read to the end, though a tar stores no checksum to compare.|{n} entries, every one read to the end, though a tar stores no checksum to compare.": {
+   "one": "{n} entrée lue jusqu’au bout, mais un tar ne contient aucune somme de contrôle à comparer.",
+   "many": "{n} entrées, toutes lues jusqu’au bout, mais un tar ne contient aucune somme de contrôle à comparer.",
+   "other": "{n} entrées, toutes lues jusqu’au bout, mais un tar ne contient aucune somme de contrôle à comparer."
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
    "one": "{n} fichier et {folders}, {size}.",
@@ -1199,12 +1274,12 @@
   },
   "{n} file went in, and the archive is {size}|{n} files went in, and the archive is {size}": {
    "one": "{n} fichier a été ajouté, et l’archive fait {size}",
-   "many": "{n} de fichiers ont été ajoutés, et l’archive fait {size}",
+   "many": "{n} fichiers ont été ajoutés, et l’archive fait {size}",
    "other": "{n} fichiers ont été ajoutés, et l’archive fait {size}"
   },
   "{n} file went in. Everything in it is empty, so there is nothing to compare.|{n} files went in. Everything in it is empty, so there is nothing to compare.": {
    "one": "{n} fichier a été ajouté. Tout son contenu est vide, il n’y a donc rien à comparer.",
-   "many": "{n} de fichiers ont été ajoutés. Tout leur contenu est vide, il n’y a donc rien à comparer.",
+   "many": "{n} fichiers ont été ajoutés. Tout leur contenu est vide, il n’y a donc rien à comparer.",
    "other": "{n} fichiers ont été ajoutés. Tout leur contenu est vide, il n’y a donc rien à comparer."
   },
   "{n} file, {size} once unpacked, from {archive}|{n} files, {size} once unpacked, from {archive}": {
@@ -1245,6 +1320,11 @@
    "many": "{n} noms ont été enregistrés sans l’indicateur UTF-8, si bien qu’un logiciel strict les affiche de façon illisible. Ils sont lus ici le plus sensément possible.",
    "other": "{n} noms ont été enregistrés sans l’indicateur UTF-8, si bien qu’un logiciel strict les affiche de façon illisible. Ils sont lus ici le plus sensément possible."
   },
+  "{n} of {total} entries is not what the archive says it is.|{n} of {total} entries are not what the archive says they are.": {
+   "one": "{n} entrée sur {total} ne correspond pas à ce qu’annonce l’archive.",
+   "many": "{n} entrées sur {total} ne correspondent pas à ce qu’annonce l’archive.",
+   "other": "{n} entrées sur {total} ne correspondent pas à ce qu’annonce l’archive."
+  },
   "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
    "one": "{n} de ces éléments est un fichier laissé par un système d’exploitation, pas un envoi voulu ; il est écarté sauf si vous le demandez.",
    "many": "{n} de ces éléments sont des fichiers laissés par un système d’exploitation, pas un envoi voulu ; ils sont écartés sauf si vous les demandez.",
@@ -1281,6 +1361,7 @@
   "a control character": "un caractère de contrôle",
   "a link": "un lien",
   "a special entry": "une entrée spéciale",
+  "A tar has no index, so it is read through once before it is checked.": "Un tar n’a pas d’index, il est donc lu une première fois en entier avant d’être vérifié.",
   "A tar has no index, so it is read through once before the first file comes out.": "Un fichier tar n’a pas d’index : il est donc parcouru une fois en entier avant la sortie du premier fichier.",
   "a trailing dot or space, which Windows silently drops": "un point ou un espace à la fin, que Windows supprime sans prévenir",
   "An empty folder was made: {path}": "Un dossier vide a été créé : {path}",
@@ -1304,8 +1385,11 @@
   "Archive made: {name}": "Archive créée : {name}",
   "Archives": "Archives",
   "cannot be read": "illisible",
+  "Check it": "Vérifier",
+  "Checking the archive": "Vérification de l’archive",
   "Compression": "Compression",
   "compression method {method} is not one this tool carries": "la méthode de compression {method} n’est pas prise en charge par cet outil",
+  "Damaged: {name}": "Archive endommagée : {name}",
   "Drop files, a folder or an archive": "Déposez des fichiers, un dossier ou une archive",
   "Drop files, a folder or an archive here": "Déposez des fichiers, un dossier ou une archive ici",
   "Every entry in it was left out, and the reasons are below.": "Toutes ses entrées ont été exclues, les raisons sont indiquées ci-dessous.",
@@ -1319,6 +1403,7 @@
   "it went away while the folder was being read": "l’élément a disparu pendant la lecture du dossier",
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": "Le contenu sera décompressé à côté de l’archive, dans un nouveau dossier nommé {name}. Rien de ce qui existe déjà n’est modifié.",
   "It will be written beside them as {name}.": "Elle sera écrite à côté d’eux sous le nom {name}.",
+  "its compressed data is damaged, so it cannot be read": "ses données compressées sont endommagées, donc sa lecture est impossible",
   "Keep .DS_Store, __MACOSX and the rest": "Conserver .DS_Store, __MACOSX et les autres",
   "left behind by an operating system rather than put there on purpose": "laissé par un système d’exploitation, pas placé là volontairement",
   "left out": "exclu",
@@ -1329,14 +1414,18 @@
   "Making the archive": "Création de l’archive",
   "No compression, fastest": "Sans compression, la plus rapide",
   "Normal": "Normale",
+  "Not all of it could be checked: {name}": "Tout n’a pas pu être vérifié : {name}",
   "Nothing here can be put in an archive.": "Rien ici ne peut être mis dans une archive.",
+  "Nothing in it to read: {name}": "Rien à lire dans l’archive : {name}",
   "nothing to compare": "rien à comparer",
+  "Nothing was read.": "Rien n’a été lu.",
   "Nothing was unpacked: {name}": "Rien n’a été décompressé : {name}",
   "one entry is over 4GB": "une entrée dépasse 4 Go",
   "one part of the name is {length} characters long, and the limit is {limit}": "une partie du nom fait {length} caractères, et la limite est de {limit}",
   "Open": "Ouvrir",
   "Open an archive": "Ouvrir une archive",
   "password protected": "protégé par mot de passe",
+  "Read to the end: {name}": "Archive lue jusqu’au bout : {name}",
   "refused": "refusé",
   "Rename anything Windows cannot take": "Renommer ce que Windows refuse",
   "renamed to {name} so it can be extracted on Windows": "renommé en {name} pour pouvoir être décompressé sous Windows",
@@ -1344,9 +1433,15 @@
   "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": "Plusieurs fichiers à la fois, ou un dossier entier. Crée des archives zip, lit les zip, tar.gz et tar.",
   "Smallest, slowest": "Plus compacte, plus lente",
   "something that is not a folder is in the way": "quelque chose qui n’est pas un dossier occupe déjà la place",
+  "Stopped. {n} file was saved in {name}.|Stopped. {n} files were saved in {name}.": {
+   "one": "Arrêté. {n} fichier a été enregistré dans {name}.",
+   "many": "Arrêté. {n} fichiers ont été enregistrés dans {name}.",
+   "other": "Arrêté. {n} fichiers ont été enregistrés dans {name}."
+  },
   "that place is read only": "cet emplacement est en lecture seule",
   "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": "l’archive s’arrête au milieu de {name} : le fichier se termine plus tôt que ne l’indiquent ses propres données, ce qui signifie en général que le téléchargement n’est pas allé jusqu’au bout",
   "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": "l’archive s’arrête au milieu d’une entrée : le fichier se termine plus tôt que ne l’indiquent ses propres données, ce qui signifie en général que le téléchargement n’est pas allé jusqu’au bout",
+  "The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.": "L’archive est marquée comme téléchargée, mais cette marque n’a pas pu être appliquée aux fichiers décompressés : aucun avertissement ne s’affichera donc avant leur exécution.",
   "the archive is over 4GB": "l’archive dépasse 4 Go",
   "the central directory starts past 4GB": "le répertoire central commence au-delà de 4 Go",
   "the character {chars}": "le caractère {chars}",
@@ -1379,9 +1474,11 @@
   "this archive says it holds {count} entries and its index describes {found}, so it is damaged": "cette archive annonce {count} entrées et son index en décrit {found} : elle est endommagée",
   "this archive says it is zip64 and the record that would say where is missing": "cette archive se dit zip64, mais l’enregistrement qui indiquerait son emplacement est absent",
   "this archive says its index alone is {size}, which no archive anyone made on purpose has": "cette archive annonce un index de {size} à lui seul, ce qu’aucune archive créée volontairement ne comporte",
+  "this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself": "cette archive contient {name} sans ses zones vides, un format que cette app ne sait pas extraire. Utilisez plutôt tar",
   "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": "Cette archive utilise zip64 : elle dépasse donc l’une des anciennes limites de 4 Go ou de 65535 entrées. Tout logiciel récent sait la lire.",
   "this does not look like a tar archive: the header checksum does not add up": "cela ne ressemble pas à une archive tar : la somme de contrôle de l’en-tête est incorrecte",
   "this does not look like a zip archive: the record at the end that says what is in it is not there": "cela ne ressemble pas à une archive zip : l’enregistrement final qui en décrit le contenu est absent",
+  "This does not say the archive is intact.": "Cela ne garantit pas que l’archive est intacte.",
   "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": "cette entrée est un périphérique, un tube ou un autre élément tar spécial (type {type}), pas un fichier que cet outil peut écrire",
   "this entry is a device, pipe or other special tar member, which has no contents to read": "cette entrée est un périphérique, un tube ou un autre membre tar spécial, sans contenu à lire",
   "this entry is a link rather than a file, and a link is a second way out of the folder": "cette entrée est un lien et non un fichier, et un lien est une seconde porte de sortie du dossier",
@@ -1392,6 +1489,7 @@
   "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": "ce n’est pas une archive tar : son début ne correspond pas à celui d’un tar, c’est peut-être du texte ou une page web enregistrée sous un mauvais nom",
   "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": "ce n’est pas une archive tar : elle est trop courte pour contenir ne serait-ce qu’une entrée, c’est peut-être du texte enregistré sous un mauvais nom",
   "this is the archive being written": "c’est l’archive en cours d’écriture",
+  "This tar has no end marker, so if files are missing from its end, there is no way to tell.": "Ce tar n’a pas de marqueur de fin : s’il manque des fichiers à la fin, rien ne permet de le savoir.",
   "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": "ce tar est endommagé : un en-tête d’entrée en cours de route est illisible, le fichier est donc tronqué ou corrompu",
   "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": "ce zip s’arrête trop tôt : il commence comme un zip, mais l’enregistrement final qui en décrit le contenu est absent, ce qui signifie en général que le téléchargement n’est pas allé jusqu’au bout",
   "Unpack it": "Décompresser",
@@ -1409,6 +1507,7 @@
   "What should go in the archive (several at once is fine)": "Que mettre dans l’archive (plusieurs à la fois, c’est possible)",
   "Which archive to open": "Quelle archive ouvrir",
   "Which folder should go in the archive (several at once is fine)": "Quels dossiers mettre dans l’archive (plusieurs à la fois, c’est possible)",
+  "Whole: {name}": "Archive intacte : {name}",
   "Windows will refuse this name: {problems}": "Windows refusera ce nom : {problems}",
   "written as {name}, because Windows will not take the name it was given": "écrit sous le nom {name}, car Windows n’accepte pas son nom d’origine",
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": "Écrite avec zip64, car elle dépasse l’une des anciennes limites de 4 Go ou de 65535 entrées.",
@@ -1498,7 +1597,6 @@
   "Dark": "Dunkel",
   "Done": "Fertig",
   "Done.": "Fertig.",
-  "Double-click to put it back to 0": "Doppelklicken, um auf 0 zurückzusetzen",
   "Drop a video or a folder here": "Video oder Ordner hier ablegen",
   "Drop it here": "Hier ablegen",
   "Drop to use these instead": "Loslassen, um stattdessen diese zu verwenden",
@@ -1632,9 +1730,17 @@
    "one": "{n} Eintrag ist passwortgeschützt, und dieses Tool kann nicht mit Passwörtern umgehen.",
    "other": "{n} Einträge sind passwortgeschützt, und dieses Tool kann nicht mit Passwörtern umgehen."
   },
+  "{n} entry matched its checksum.|{n} entries, every one matching its checksum.": {
+   "one": "{n} Eintrag, die Prüfsumme stimmt.",
+   "other": "{n} Einträge, alle Prüfsummen stimmen."
+  },
   "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
    "one": "{n} Eintrag verwendet eine Komprimierungsmethode, die dieses Tool nicht beherrscht.",
    "other": "{n} Einträge verwenden eine Komprimierungsmethode, die dieses Tool nicht beherrscht."
+  },
+  "{n} entry was read to the end, though a tar stores no checksum to compare.|{n} entries, every one read to the end, though a tar stores no checksum to compare.": {
+   "one": "{n} Eintrag wurde bis zum Ende gelesen, ein tar speichert allerdings keine Prüfsumme zum Vergleichen.",
+   "other": "{n} Einträge, alle bis zum Ende gelesen, ein tar speichert allerdings keine Prüfsummen zum Vergleichen."
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
    "one": "{n} Datei und {folders}, {size}.",
@@ -1687,6 +1793,10 @@
    "one": "{n} Name wurde ohne das Kennzeichen für UTF-8 gespeichert, daher zeigt ein strenges Programm ihn als Zeichensalat an. Hier wird er so sinnvoll wie möglich gelesen.",
    "other": "{n} Namen wurden ohne das Kennzeichen für UTF-8 gespeichert, daher zeigt ein strenges Programm sie als Zeichensalat an. Hier werden sie so sinnvoll wie möglich gelesen."
   },
+  "{n} of {total} entries is not what the archive says it is.|{n} of {total} entries are not what the archive says they are.": {
+   "one": "{n} von {total} Einträgen stimmt nicht mit den Angaben im Archiv überein.",
+   "other": "{n} von {total} Einträgen stimmen nicht mit den Angaben im Archiv überein."
+  },
   "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
    "one": "{n} davon ist eine Datei, die ein Betriebssystem hinterlassen hat, und nichts, was verschickt werden sollte. Sie wird ausgelassen, außer Sie möchten sie behalten.",
    "other": "{n} davon sind Dateien, die ein Betriebssystem hinterlassen hat, und nichts, was verschickt werden sollte. Sie werden ausgelassen, außer Sie möchten sie behalten."
@@ -1720,6 +1830,7 @@
   "a control character": "ein Steuerzeichen",
   "a link": "eine Verknüpfung",
   "a special entry": "ein Sondereintrag",
+  "A tar has no index, so it is read through once before it is checked.": "Ein tar hat kein Inhaltsverzeichnis, daher wird es vor der Prüfung einmal ganz durchgelesen.",
   "A tar has no index, so it is read through once before the first file comes out.": "Ein tar-Archiv hat keinen Index, daher wird es einmal ganz gelesen, bevor die erste Datei herauskommt.",
   "a trailing dot or space, which Windows silently drops": "ein Punkt oder Leerzeichen am Ende, das Windows stillschweigend entfernt",
   "An empty folder was made: {path}": "Ein leerer Ordner wurde angelegt: {path}",
@@ -1740,8 +1851,11 @@
   "Archive made: {name}": "Archiv erstellt: {name}",
   "Archives": "Archive",
   "cannot be read": "nicht lesbar",
+  "Check it": "Prüfen",
+  "Checking the archive": "Archiv wird geprüft",
   "Compression": "Komprimierung",
   "compression method {method} is not one this tool carries": "die Komprimierungsmethode {method} wird von diesem Tool nicht unterstützt",
+  "Damaged: {name}": "Beschädigt: {name}",
   "Drop files, a folder or an archive": "Dateien, einen Ordner oder ein Archiv ablegen",
   "Drop files, a folder or an archive here": "Dateien, einen Ordner oder ein Archiv hier ablegen",
   "Every entry in it was left out, and the reasons are below.": "Alle Einträge darin wurden ausgelassen, die Gründe stehen unten.",
@@ -1755,6 +1869,7 @@
   "it went away while the folder was being read": "es ist verschwunden, während der Ordner gelesen wurde",
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": "Es wird neben dem Archiv in einen neuen Ordner namens {name} entpackt. Bereits Vorhandenes bleibt unberührt.",
   "It will be written beside them as {name}.": "Es wird neben ihnen als {name} gespeichert.",
+  "its compressed data is damaged, so it cannot be read": "die komprimierten Daten sind beschädigt und können daher nicht gelesen werden",
   "Keep .DS_Store, __MACOSX and the rest": ".DS_Store, __MACOSX und Ähnliches behalten",
   "left behind by an operating system rather than put there on purpose": "von einem Betriebssystem hinterlassen, nicht absichtlich abgelegt",
   "left out": "ausgelassen",
@@ -1765,14 +1880,18 @@
   "Making the archive": "Archiv wird erstellt",
   "No compression, fastest": "Keine Komprimierung, am schnellsten",
   "Normal": "Normal",
+  "Not all of it could be checked: {name}": "Nicht alles konnte geprüft werden: {name}",
   "Nothing here can be put in an archive.": "Hiervon kann nichts in ein Archiv gepackt werden.",
+  "Nothing in it to read: {name}": "Enthält nichts zum Lesen: {name}",
   "nothing to compare": "nichts zum Vergleichen",
+  "Nothing was read.": "Es wurde nichts gelesen.",
   "Nothing was unpacked: {name}": "Nichts wurde entpackt: {name}",
   "one entry is over 4GB": "ein Eintrag ist größer als 4 GB",
   "one part of the name is {length} characters long, and the limit is {limit}": "ein Teil des Namens ist {length} Zeichen lang, erlaubt sind höchstens {limit}",
   "Open": "Öffnen",
   "Open an archive": "Archiv öffnen",
   "password protected": "passwortgeschützt",
+  "Read to the end: {name}": "Bis zum Ende gelesen: {name}",
   "refused": "abgelehnt",
   "Rename anything Windows cannot take": "Alles umbenennen, was Windows nicht akzeptiert",
   "renamed to {name} so it can be extracted on Windows": "in {name} umbenannt, damit es unter Windows entpackt werden kann",
@@ -1780,9 +1899,14 @@
   "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": "Mehrere Dateien auf einmal oder ein ganzer Ordner. Geschrieben werden ZIP-Archive, gelesen werden ZIP, tar.gz und tar.",
   "Smallest, slowest": "Am kleinsten, am langsamsten",
   "something that is not a folder is in the way": "etwas ist im Weg, das kein Ordner ist",
+  "Stopped. {n} file was saved in {name}.|Stopped. {n} files were saved in {name}.": {
+   "one": "Angehalten. {n} Datei wurde in {name} gespeichert.",
+   "other": "Angehalten. {n} Dateien wurden in {name} gespeichert."
+  },
   "that place is read only": "dieser Ort ist schreibgeschützt",
   "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": "das Archiv endet mitten in {name}: Die Datei endet früher, als ihre eigenen Angaben sagen, meist wurde der Download nicht abgeschlossen",
   "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": "das Archiv endet mitten in einem Eintrag: Die Datei endet früher, als ihre eigenen Angaben sagen, meist wurde der Download nicht abgeschlossen",
+  "The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.": "Das Archiv ist als heruntergeladen markiert, aber diese Markierung ließ sich nicht auf die entpackten Dateien übertragen. Daher erscheint vor dem Ausführen dieser Dateien keine Rückfrage.",
   "the archive is over 4GB": "das Archiv ist größer als 4 GB",
   "the central directory starts past 4GB": "das zentrale Verzeichnis beginnt nach 4 GB",
   "the character {chars}": "das Zeichen {chars}",
@@ -1815,9 +1939,11 @@
   "this archive says it holds {count} entries and its index describes {found}, so it is damaged": "dieses Archiv gibt an, {count} Einträge zu enthalten, sein Index beschreibt aber {found}, es ist also beschädigt",
   "this archive says it is zip64 and the record that would say where is missing": "dieses Archiv gibt an, zip64 zu verwenden, aber der Datensatz, der die Position angibt, fehlt",
   "this archive says its index alone is {size}, which no archive anyone made on purpose has": "laut diesem Archiv ist allein sein Index {size} groß, das hat kein absichtlich erstelltes Archiv",
+  "this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself": "dieses Archiv speichert {name} ohne die leeren Bereiche, und das kann hier nicht entpackt werden. Verwenden Sie dafür tar selbst",
   "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": "Dieses Archiv verwendet zip64, überschreitet also eine der alten Grenzen von 4 GB oder 65535 Einträgen. Jedes aktuelle Programm kann es lesen.",
   "this does not look like a tar archive: the header checksum does not add up": "das sieht nicht wie ein tar-Archiv aus: Die Prüfsumme des Headers stimmt nicht",
   "this does not look like a zip archive: the record at the end that says what is in it is not there": "das sieht nicht wie ein ZIP-Archiv aus: Der Datensatz am Ende, der den Inhalt beschreibt, fehlt",
+  "This does not say the archive is intact.": "Das heißt nicht, dass das Archiv intakt ist.",
   "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": "dieser Eintrag ist ein Gerät, eine Pipe oder ein anderes besonderes tar-Element (Typ {type}), keine Datei, die dieses Tool schreiben kann",
   "this entry is a device, pipe or other special tar member, which has no contents to read": "dieser Eintrag ist ein Gerät, eine Pipe oder ein anderes spezielles tar-Element ohne lesbaren Inhalt",
   "this entry is a link rather than a file, and a link is a second way out of the folder": "dieser Eintrag ist ein Link statt einer Datei, und ein Link ist ein zweiter Weg aus dem Ordner hinaus",
@@ -1828,6 +1954,7 @@
   "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": "dies ist kein tar-Archiv: Es beginnt nicht wie ein tar-Archiv, vielleicht ist es Text oder eine Webseite, die unter falschem Namen gespeichert wurde",
   "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": "dies ist kein tar-Archiv: Es ist zu kurz für auch nur einen Eintrag, vielleicht ist es Text, der unter falschem Namen gespeichert wurde",
   "this is the archive being written": "das ist das Archiv, das gerade geschrieben wird",
+  "This tar has no end marker, so if files are missing from its end, there is no way to tell.": "Dieses tar-Archiv hat keine Endmarkierung. Falls am Ende Dateien fehlen, lässt sich das also nicht erkennen.",
   "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": "dieses tar-Archiv ist beschädigt: Ein Eintragskopf mittendrin ist nicht lesbar, die Datei ist also abgeschnitten oder fehlerhaft",
   "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": "diese ZIP-Datei endet zu früh: Sie beginnt korrekt, aber der Datensatz am Ende, der den Inhalt beschreibt, fehlt, meist wurde der Download nicht abgeschlossen",
   "Unpack it": "Entpacken",
@@ -1844,6 +1971,7 @@
   "What should go in the archive (several at once is fine)": "Was soll ins Archiv (auch mehrere auf einmal)",
   "Which archive to open": "Archiv zum Öffnen auswählen",
   "Which folder should go in the archive (several at once is fine)": "Welcher Ordner soll ins Archiv (auch mehrere auf einmal)",
+  "Whole: {name}": "Intakt: {name}",
   "Windows will refuse this name: {problems}": "Windows lehnt diesen Namen ab: {problems}",
   "written as {name}, because Windows will not take the name it was given": "als {name} gespeichert, weil Windows den ursprünglichen Namen nicht akzeptiert",
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": "Mit zip64 geschrieben, weil eine der alten Grenzen von 4 GB oder 65535 Einträgen überschritten ist.",
@@ -1923,7 +2051,6 @@
   "Dark": "ダーク",
   "Done": "完了",
   "Done.": "完了しました。",
-  "Double-click to put it back to 0": "ダブルクリックで0に戻ります",
   "Drop a video or a folder here": "動画またはフォルダをここにドロップ",
   "Drop it here": "ここにドロップ",
   "Drop to use these instead": "ドロップしてこちらに切り替え",
@@ -2050,8 +2177,14 @@
   "{n} entry is password protected, and this tool does not handle passwords.|{n} entries are password protected, and this tool does not handle passwords.": {
    "other": "{n}件のエントリはパスワードで保護されています。このツールはパスワードに対応していません。"
   },
+  "{n} entry matched its checksum.|{n} entries, every one matching its checksum.": {
+   "other": "{n}件のエントリがすべてチェックサムと一致しました。"
+  },
   "{n} entry uses a compression method this tool does not carry.|{n} entries use a compression method this tool does not carry.": {
    "other": "{n}件のエントリは、このツールが対応していない圧縮方式を使っています。"
+  },
+  "{n} entry was read to the end, though a tar stores no checksum to compare.|{n} entries, every one read to the end, though a tar stores no checksum to compare.": {
+   "other": "{n}件のエントリをすべて最後まで読み込みました。ただし、tarには照合用のチェックサムがありません。"
   },
   "{n} file and {folders}, {size}.|{n} files and {folders}, {size}.": {
    "other": "{n}個のファイルと{folders}（{size}）。"
@@ -2092,6 +2225,9 @@
   "{n} name was stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.|{n} names were stored without the flag that says it is UTF-8, so a strict reader shows it as nonsense. Read here as sensibly as it can be.": {
    "other": "{n}個の名前は、UTF-8であることを示すフラグなしで保存されているため、厳密なソフトでは文字化けします。ここではできるだけ正しく読み取っています。"
   },
+  "{n} of {total} entries is not what the archive says it is.|{n} of {total} entries are not what the archive says they are.": {
+   "other": "{total}件中{n}件のエントリが、アーカイブに記載された内容と一致しません。"
+  },
   "{n} of these is a file an operating system left behind rather than anything that was sent, and it is left out unless you ask for it.|{n} of these are files an operating system left behind rather than anything that was sent, and they are left out unless you ask for them.": {
    "other": "このうち{n}個は、送られたものではなくOSが残したファイルです。指定しない限り除外します。"
   },
@@ -2122,6 +2258,7 @@
   "a control character": "制御文字",
   "a link": "リンク",
   "a special entry": "特殊なエントリ",
+  "A tar has no index, so it is read through once before it is checked.": "tarには索引がないため、確認の前に一度全体を読み込みます。",
   "A tar has no index, so it is read through once before the first file comes out.": "tarにはインデックスがないため、最初のファイルを取り出す前に一度全体を読み込みます。",
   "a trailing dot or space, which Windows silently drops": "末尾のピリオドまたはスペース（Windowsでは黙って削除されます）",
   "An empty folder was made: {path}": "空のフォルダを作成しました：{path}",
@@ -2139,8 +2276,11 @@
   "Archive made: {name}": "アーカイブを作成しました：{name}",
   "Archives": "アーカイブ",
   "cannot be read": "読み込み不可",
+  "Check it": "確かめる",
+  "Checking the archive": "アーカイブを確認中",
   "Compression": "圧縮",
   "compression method {method} is not one this tool carries": "圧縮方式{method}にはこのツールが対応していません",
+  "Damaged: {name}": "破損しています：{name}",
   "Drop files, a folder or an archive": "ファイル、フォルダ、アーカイブをドロップ",
   "Drop files, a folder or an archive here": "ここにファイル、フォルダ、アーカイブをドロップしてください",
   "Every entry in it was left out, and the reasons are below.": "中のエントリはすべて除外されました。理由は以下のとおりです。",
@@ -2154,6 +2294,7 @@
   "it went away while the folder was being read": "フォルダの読み込み中に見つからなくなりました",
   "It will be unpacked beside the archive, into a new folder called {name}. Nothing that is already there is touched.": "アーカイブと同じ場所に{name}という新しいフォルダを作って展開します。すでにあるものには一切手を加えません。",
   "It will be written beside them as {name}.": "同じ場所に{name}として書き出します。",
+  "its compressed data is damaged, so it cannot be read": "圧縮データが破損しているため、読み込めません",
   "Keep .DS_Store, __MACOSX and the rest": ".DS_Store、__MACOSXなども残す",
   "left behind by an operating system rather than put there on purpose": "意図して置かれたものではなく、OSが残したファイルです",
   "left out": "除外",
@@ -2164,14 +2305,18 @@
   "Making the archive": "アーカイブを作成しています",
   "No compression, fastest": "圧縮なし、最速",
   "Normal": "標準",
+  "Not all of it could be checked: {name}": "一部を確認できませんでした：{name}",
   "Nothing here can be put in an archive.": "アーカイブに入れられるものがありません。",
+  "Nothing in it to read: {name}": "読み込む中身がありません：{name}",
   "nothing to compare": "比較対象がありません",
+  "Nothing was read.": "何も読み込んでいません。",
   "Nothing was unpacked: {name}": "何も展開されませんでした：{name}",
   "one entry is over 4GB": "4GBを超えるエントリがあります",
   "one part of the name is {length} characters long, and the limit is {limit}": "名前の一部が{length}文字あり、上限は{limit}文字です",
   "Open": "開く",
   "Open an archive": "アーカイブを開く",
   "password protected": "パスワード保護されています",
+  "Read to the end: {name}": "最後まで読み込めました：{name}",
   "refused": "拒否",
   "Rename anything Windows cannot take": "Windowsで使えない名前を変更する",
   "renamed to {name} so it can be extracted on Windows": "Windowsで展開できるよう{name}に名前を変更しました",
@@ -2179,9 +2324,13 @@
   "Several files at once, or a whole folder. Zip archives are written; zip, tar.gz and tar are read.": "複数のファイルやフォルダ全体をまとめて扱えます。作成するのはzip、読み込めるのはzip、tar.gz、tarです。",
   "Smallest, slowest": "最小、低速",
   "something that is not a folder is in the way": "フォルダではないものが同じ場所にあります",
+  "Stopped. {n} file was saved in {name}.|Stopped. {n} files were saved in {name}.": {
+   "other": "停止しました。{n}個のファイルを{name}に保存しました。"
+  },
   "that place is read only": "その場所は読み取り専用です",
   "the archive ends partway through {name}: the file ended earlier than its own records say, which usually means the download did not finish": "アーカイブが{name}の途中で終わっています：ファイルが記録よりも早く終わっており、通常はダウンロードが完了していないことを意味します",
   "the archive ends partway through an entry: the file ended earlier than its own records say, which usually means the download did not finish": "アーカイブがエントリの途中で終わっています：ファイルが記録よりも早く終わっており、通常はダウンロードが完了していないことを意味します",
+  "The archive is marked as downloaded, and that mark could not be put on what was unpacked, so nothing in it will be asked about before it runs.": "このアーカイブにはダウンロードしたものという印が付いていますが、展開したファイルにはその印を付けられませんでした。そのため、中のファイルを実行しても事前の確認は表示されません。",
   "the archive is over 4GB": "アーカイブが4GBを超えています",
   "the central directory starts past 4GB": "セントラルディレクトリの開始位置が4GBを超えています",
   "the character {chars}": "文字{chars}",
@@ -2214,9 +2363,11 @@
   "this archive says it holds {count} entries and its index describes {found}, so it is damaged": "このアーカイブは{count}件のエントリを含むとしていますが、インデックスに記載されているのは{found}件です。破損しています",
   "this archive says it is zip64 and the record that would say where is missing": "このアーカイブはzip64だとしていますが、その位置を示すレコードがありません",
   "this archive says its index alone is {size}, which no archive anyone made on purpose has": "このアーカイブはインデックスだけで{size}あるとしていますが、意図して作られたアーカイブではありえないサイズです",
+  "this archive stores {name} with its empty stretches left out, which this does not unpack. Use tar itself": "このアーカイブでは{name}の空白部分が省かれており、このツールでは展開できません。tarコマンドをお使いください",
   "This archive uses zip64, so it is over one of the old 4GB or 65535 entry limits. Anything current reads it.": "このアーカイブはzip64を使っているため、旧来の4GBまたは65535エントリの上限のいずれかを超えています。現在のソフトならどれでも読めます。",
   "this does not look like a tar archive: the header checksum does not add up": "tarアーカイブではないようです：ヘッダーのチェックサムが合いません",
   "this does not look like a zip archive: the record at the end that says what is in it is not there": "zipアーカイブではないようです：内容を示す末尾のレコードがありません",
+  "This does not say the archive is intact.": "アーカイブが無傷であることを示すものではありません。",
   "this entry is a device, pipe or other special tar member (type {type}), not a file this tool can write": "このエントリはデバイス、パイプなどの特殊なtarメンバー（タイプ{type}）で、このツールが書き出せるファイルではありません",
   "this entry is a device, pipe or other special tar member, which has no contents to read": "このエントリはデバイス、パイプなどの特殊なtarメンバーで、読み込む内容がありません",
   "this entry is a link rather than a file, and a link is a second way out of the folder": "このエントリはファイルではなくリンクです。リンクはフォルダの外へ出るもう一つの経路になります",
@@ -2227,6 +2378,7 @@
   "this is not a tar archive: it does not start the way a tar does, so it may be text or a web page saved under the wrong name": "tarアーカイブではありません：tarの形式で始まっていないため、テキストやWebページが誤った名前で保存されている可能性があります",
   "this is not a tar archive: it is too short to hold even one entry, so it may be text saved under the wrong name": "tarアーカイブではありません：エントリを1つも格納できないほど短いため、テキストが誤った名前で保存されている可能性があります",
   "this is the archive being written": "書き込み中のアーカイブ自体です",
+  "This tar has no end marker, so if files are missing from its end, there is no way to tell.": "このtarには終端の印がないため、末尾のファイルが欠けていても確認する方法がありません。",
   "this tar is damaged: an entry header partway through does not read, so the file is cut short or corrupt": "このtarは破損しています：途中のエントリヘッダーが読み取れないため、ファイルが途中で切れているか壊れています",
   "this zip ends early: it starts like one, but the record at the end that says what is in it is missing, which usually means the download did not finish": "このzipは途中で終わっています：先頭はzipですが、内容を示す末尾のレコードがありません。通常はダウンロードが完了していないことを意味します",
   "Unpack it": "展開",
@@ -2242,6 +2394,7 @@
   "What should go in the archive (several at once is fine)": "アーカイブに入れるものを選択（複数可）",
   "Which archive to open": "開くアーカイブを選択",
   "Which folder should go in the archive (several at once is fine)": "アーカイブに入れるフォルダを選択（複数可）",
+  "Whole: {name}": "破損なし：{name}",
   "Windows will refuse this name: {problems}": "Windowsではこの名前を使えません：{problems}",
   "written as {name}, because Windows will not take the name it was given": "Windowsでは元の名前を使えないため、{name}として書き出しました",
   "Written with zip64, because it is past one of the old 4GB or 65535 entry limits.": "旧来の4GBまたは65535エントリの上限のいずれかを超えているため、zip64で書き出しました。",

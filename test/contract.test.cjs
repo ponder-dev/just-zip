@@ -249,7 +249,9 @@ for (const [signal, code] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]
 
     const child = spawn(process.execPath, [CLI, 'make', root, '-o', out, '--smallest', '--json', '--progress'], { cwd: dir });
     let stdout = '';
+    let stderr = '';
     child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
     // The first progress line means the part file exists and is being written.
     await new Promise((resolve) => {
       child.stderr.on('data', function first() { child.stderr.off('data', first); resolve(); });
@@ -262,7 +264,56 @@ for (const [signal, code] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]
     assert.deepEqual(fs.readdirSync(dir).filter((n) => n.includes('.part-')), [], 'no part file');
     const lines = stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l));
     assert.equal(lines[0].code, 'cancelled');
+    assert.ok(stderr.includes('Stopped. Nothing half made was left behind.'), stderr);
     assert.equal(lines.at(-1).exit, code);
     fs.rmSync(root, { recursive: true, force: true });
   });
 }
+
+test('a stop during an unpack keeps the finished files and says how many', { skip: process.platform === 'win32', timeout: 60000 }, async () => {
+  const root = path.join(dir, 'stopme');
+  fs.mkdirSync(path.join(root, 'd'), { recursive: true });
+  for (let i = 0; i < 4000; i++) fs.writeFileSync(path.join(root, 'd', `f${String(i).padStart(4, '0')}`), 'x');
+  const zip = path.join(dir, 'stopme.zip');
+  assert.equal(spawnSync(process.execPath, [CLI, 'make', root, '-o', zip, '--quiet']).status, 0);
+  const dest = path.join(dir, 'stopped');
+
+  const child = spawn(process.execPath, [CLI, 'extract', zip, '-o', dest, '--json'], { cwd: dir });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (d) => { stdout += d; });
+  child.stderr.on('data', (d) => { stderr += d; });
+  const ended = new Promise((resolve) => child.on('exit', (c) => resolve(c)));
+  while (!fs.existsSync(path.join(dest, 'stopme', 'd', 'f0100'))) await new Promise((r) => setTimeout(r, 2));
+  fs.writeFileSync(path.join(dest, 'theirs.txt'), 't');
+  child.kill('SIGINT');
+
+  assert.equal(await ended, 130);
+  assert.equal(fs.readFileSync(path.join(dest, 'theirs.txt'), 'utf8'), 't');
+  const kept = fs.readdirSync(path.join(dest, 'stopme', 'd'));
+  assert.ok(kept.length >= 100 && kept.length < 4000, `${kept.length} kept`);
+  assert.ok(kept.every((n) => fs.statSync(path.join(dest, 'stopme', 'd', n)).size === 1), 'no half file');
+  assert.equal(JSON.parse(stdout.trim().split('\n').at(-1)).saved, kept.length);
+  assert.ok(stderr.includes(`Stopped. ${kept.length} files were saved in ${dest}.`), stderr);
+});
+
+test('a stop before anything is written removes no folder somebody else made there', { skip: process.platform === 'win32', timeout: 60000 }, async () => {
+  const zip = path.join(dir, 'slow.zip');
+  fs.writeFileSync(zip, 'never read');
+  const dest = path.join(dir, 'slow');
+  // The first read of a very large tar is the slow part: stood in for by an unpack that never gets going.
+  const stall = path.join(dir, 'stall.cjs');
+  fs.writeFileSync(stall, `require(${JSON.stringify(path.join(__dirname, '..', 'src', 'engine.cjs'))}).extract = () => new Promise(() => { setInterval(() => {}, 1000); process.stdout.write('ready\\n'); });`);
+  const child = spawn(process.execPath, ['-r', stall, CLI, 'extract', zip, '-o', dest], { cwd: dir });
+  let stderr = '';
+  child.stderr.on('data', (d) => { stderr += d; });
+  const ended = new Promise((resolve) => child.on('exit', (c) => resolve(c)));
+  await new Promise((resolve) => child.stdout.once('data', resolve));
+  fs.mkdirSync(dest);
+  fs.writeFileSync(path.join(dest, 'mine.txt'), 'mine');
+  child.kill('SIGINT');
+
+  assert.equal(await ended, 130);
+  assert.equal(fs.readFileSync(path.join(dest, 'mine.txt'), 'utf8'), 'mine');
+  assert.match(stderr, /Stopped\. Nothing was written\./);
+});

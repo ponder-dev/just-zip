@@ -69,13 +69,15 @@ option, an option that belongs to another verb, a missing input, a name given
 with `-o` that is taken), 3 partly done, the same for `make`, `extract` and
 `check`: the work was done and some entries were refused, left out (a name that
 repeats another, an unsafe name, a link, a file that cannot be read) or, for
-`check`, could not be checked, each one named. Junk left out on purpose does
+`check`, could not be checked, each one named. It is 3 too when `extract`,
+`list` or `check` reads a tar with no end marker: what could be read is done,
+but whether files are missing from its end cannot be told. Junk left out on purpose does
 not count. `check` never says ok, or exits 0, for entries it did not read: an
 archive whose entries are all password protected is 3, not 0. An archive that
 is empty (0 bytes), or text saved as `.tar.gz`, is `not-an-archive` or
 `damaged` in plain words, the same from `list`, `check` and `extract`. An
 extraction where every entry is left out makes no folder. 129, 130 and 143 when stopped by a signal, with the
-part file or half unpacked folder removed.
+part file or half written file removed: an unpack keeps the files it had finished.
 
 ```sh
 justzip make photos                       # photos.zip, beside the folder
@@ -149,7 +151,7 @@ npm run test:window   # boots the real window offscreen
 `--help`, `--version` and `--describe` answer before anything else, every
 outcome under `--json` is a JSON line, the exit codes mean what they say, and
 a run stopped by a signal leaves no part file. `test:window` goes through
-`scripts/electron.cjs`, which runs Electron with `ELECTRON_RUN_AS_NODE` taken
+`scripts/kit/electron.cjs`, which runs Electron with `ELECTRON_RUN_AS_NODE` taken
 out of the environment, so it works the same on Windows.
 
 The layers that matter most:
@@ -189,7 +191,7 @@ ELECTRON_RUN_AS_NODE=1 "Just Zip.app/Contents/MacOS/Just Zip" \
 
 ## Licence
 
-Built with kit 1.5.0, the parts every Just tool shares (the start screen, the
+Built with kit 1.9.0, the parts every Just tool shares (the start screen, the
 run, the footer, the folder intake), from PonderDev's tools workshop. The app's
 licences page and `justzip --describe` (`"kit"`) say the same.
 
